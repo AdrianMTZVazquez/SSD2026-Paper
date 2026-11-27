@@ -4,6 +4,25 @@ Notebook de **adquisición cruda** para la campaña de caracterización (C01–C
 validación independiente (V01–V04) y estabilidad térmica (T01). No promedia, no
 filtra y no corrige.
 
+## Campañas pendientes
+
+Hechas: C01–C05, V01–V04, T01.
+
+| Campaña | Distancia | Condición | Tomas | Duración | Prioridad |
+|---|---|---|---|---|---|
+| **T02** (térmica) | 1350 mm | Oscuro, cámara fría (apagada ≥3 h) | 1 corrida continua | 60 min | Mínima |
+| **L01** | 1350 mm | Oscuro | 3+3 × 120 frames | 5 min | Mínima |
+| **L02** | 1350 mm | Luz del cuarto | 3+3 × 120 frames | 5 min | Opcional |
+| **L03** | 1350 mm | Lámpara lejos | 3+3 × 120 frames | 5 min | Opcional |
+| **L04** | 1350 mm | Lámpara cerca | 3+3 × 120 frames | 5 min | Mínima |
+| **R03 / R04** | 1350 mm | Cartón / tela, oscuro (lámpara cerca opcional) | 3 × 120 frames c/u | 2–15 min | Mínima (tela, oscuro) |
+| **R01 / R02** | 800 mm | Cartón / tela | 3 × 120 frames c/u | 10 min | Opcional |
+| **R05 / R06** | 1700 mm | Cartón / tela | 3 × 120 frames c/u | 10 min | Opcional |
+| **D1** | — | Confirmar la distancia real (GT) con cinta o láser | 1 por distancia | 5–10 min | Mínima |
+
+Mínimo para el paper (~1 h 20 min, una noche, sin mover la cámara): T02 → L01 →
+tela a oscuras → L04 → D1.
+
 ## Preparación
 
 - Kernel: entorno conda **`PHD`** (`ifm3dpy 1.7.0`, `h5py 3.14`).
