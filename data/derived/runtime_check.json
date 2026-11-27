@@ -1,0 +1,40 @@
+{
+  "v03_sessions": 50,
+  "v03_agreement_mean": 0.9933865557394465,
+  "v03_agreement_min": 0.9923807883946923,
+  "other_distances": {
+    "V01": {
+      "frames": 120,
+      "pct_short": 98.82489669421489,
+      "agreement_mean": 0.999828630720621,
+      "agreement_min": 0.9997632575757576
+    },
+    "V02": {
+      "frames": 120,
+      "pct_short": 35.6103650137741,
+      "agreement_mean": 0.9882457184503574,
+      "agreement_min": 0.9873773243801653
+    },
+    "V04": {
+      "frames": 120,
+      "pct_short": 0.35834194214876036,
+      "agreement_mean": 0.9999556107896644,
+      "agreement_min": 0.99991391184573
+    }
+  },
+  "timing": {
+    "ms_per_frame_median": 3.1957641670790813,
+    "ms_per_frame_min": 2.871045833065485,
+    "image_shape": [
+      264,
+      352
+    ],
+    "frames": 120,
+    "repeats": 5,
+    "fraction_of_frame_period": 0.022498179736236735
+  },
+  "cpu": "12th Gen Intel(R) Core(TM) i7-1260P",
+  "python": "3.10.18",
+  "numpy": "1.26.4",
+  "camera_frame_period_ms": 142.04545454545453
+}

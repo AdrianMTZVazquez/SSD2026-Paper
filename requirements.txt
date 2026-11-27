@@ -1,0 +1,8 @@
+# Verificado con el entorno conda "PHD" (Python 3.10.18).
+# ifm3dpy NO se instala desde aquí: use la versión del entorno de adquisición
+# (PHD: 1.7.0 compilada localmente; imagen Docker de Calibration: 1.6.12).
+numpy>=1.26
+h5py>=3.10        # NO incluido en Calibration/docker/requirements.txt
+pandas>=2.0
+matplotlib>=3.7
+jupyterlab>=4.0

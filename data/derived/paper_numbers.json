@@ -1,0 +1,180 @@
+{
+  "n_sessions": 215,
+  "sessions_by_campaign": {
+    "validation": 200,
+    "characterization": 15
+  },
+  "frames_by_campaign": {
+    "characterization": 600.0,
+    "validation": 120.0
+  },
+  "invalid_pct_max": 0.0182291666666666,
+  "temperature_range_c": {
+    "characterization": {
+      "min": 34.2,
+      "max": 41.56
+    },
+    "validation": {
+      "min": 29.87,
+      "max": 40.73
+    }
+  },
+  "sigma_model": {
+    "long": {
+      "a": 0.7528887882420215,
+      "b_per_m": 0.708687213960597,
+      "se_a": 0.07678386010891625,
+      "se_b": 0.05052007090421524,
+      "r2_log": 0.965649255197352,
+      "n_sessions": 9,
+      "distances_mm": [
+        1200.0,
+        1500.0,
+        1800.0
+      ]
+    },
+    "short": {
+      "a": 2.0021502498420554,
+      "b_per_m": 1.5095985614563683,
+      "se_a": 0.011222347422282817,
+      "se_b": 0.010487717152096237,
+      "r2_log": 0.9995175754273254,
+      "n_sessions": 12,
+      "distances_mm": [
+        500.0,
+        800.0,
+        1200.0,
+        1500.0
+      ]
+    }
+  },
+  "sigma_validation": [
+    {
+      "measurement_id": "V03",
+      "regime": "long",
+      "distance_mm": 1350.0,
+      "n": 50,
+      "sigma_obs_mm": 5.104079093933105,
+      "sigma_obs_sd_mm": 0.09875983267469726,
+      "sigma_pred_mm": 5.5268416771394255,
+      "error_pct": -7.649261692351084,
+      "pct_short": 35.124500000000005
+    },
+    {
+      "measurement_id": "V04",
+      "regime": "long",
+      "distance_mm": 1700.0,
+      "n": 50,
+      "sigma_obs_mm": 6.62036166191101,
+      "sigma_obs_sd_mm": 0.7467437935468725,
+      "sigma_pred_mm": 7.0827131811641255,
+      "error_pct": -6.5278870882799485,
+      "pct_short": 0.0
+    },
+    {
+      "measurement_id": "V01",
+      "regime": "short",
+      "distance_mm": 650.0,
+      "n": 50,
+      "sigma_obs_mm": 21.280505981445312,
+      "sigma_obs_sd_mm": 0.026499801223370735,
+      "sigma_pred_mm": 19.754658062189424,
+      "error_pct": 7.723990536573111,
+      "pct_short": 100.0
+    },
+    {
+      "measurement_id": "V02",
+      "regime": "short",
+      "distance_mm": 1000.0,
+      "n": 50,
+      "sigma_obs_mm": 32.68198333740234,
+      "sigma_obs_sd_mm": 0.07808999202528469,
+      "sigma_pred_mm": 33.50681367049101,
+      "error_pct": -2.461679410045148,
+      "pct_short": 100.0
+    },
+    {
+      "measurement_id": "V03",
+      "regime": "short",
+      "distance_mm": 1350.0,
+      "n": 50,
+      "sigma_obs_mm": 56.7423014831543,
+      "sigma_obs_sd_mm": 0.7676127540545998,
+      "sigma_pred_mm": 56.832497875418646,
+      "error_pct": -0.15870566249271967,
+      "pct_short": 35.124500000000005
+    }
+  ],
+  "regime_maps": {
+    "session": "data/raw/validation/V03_1350mm/rep_45",
+    "pct_short_full_frame": 5.948691460055096,
+    "sigma_median_long": 6.198121070861816,
+    "sigma_median_short": 56.89714431762695
+  },
+  "between_within": [
+    {
+      "measurement_id": "V01",
+      "n": 50,
+      "gt_mm": 650.0,
+      "sd_between_mm": 0.387,
+      "frames": 120.0,
+      "T_min": 37.6,
+      "T_max": 40.8,
+      "sd_expected_mm": 0.051,
+      "ratio": 7.659
+    },
+    {
+      "measurement_id": "V02",
+      "n": 50,
+      "gt_mm": 1000.0,
+      "sd_between_mm": 0.365,
+      "frames": 120.0,
+      "T_min": 37.8,
+      "T_max": 39.5,
+      "sd_expected_mm": 0.063,
+      "ratio": 5.82
+    },
+    {
+      "measurement_id": "V03",
+      "n": 50,
+      "gt_mm": 1350.0,
+      "sd_between_mm": 0.253,
+      "frames": 120.0,
+      "T_min": 29.7,
+      "T_max": 36.4,
+      "sd_expected_mm": 0.046,
+      "ratio": 5.563
+    },
+    {
+      "measurement_id": "V04",
+      "n": 50,
+      "gt_mm": 1700.0,
+      "sd_between_mm": 0.511,
+      "frames": 120.0,
+      "T_min": 37.5,
+      "T_max": 39.6,
+      "sd_expected_mm": 0.025,
+      "ratio": 20.792
+    }
+  ],
+  "drift": {
+    "v03_slope_mm_per_c": 0.12738398032072754,
+    "v03_temp_range_c": [
+      29.865833218892416,
+      36.23583345413208
+    ],
+    "v03_bias_sd_mm": 0.25318942857526794,
+    "v03_resid_sd_mm": 0.09364213591821947,
+    "v04_state_high": {
+      "n": 30,
+      "sigma_mm": 7.1816801230112715,
+      "bias_raw_mm": 47.48139241536458
+    },
+    "v04_state_low": {
+      "n": 13,
+      "sigma_mm": 5.512616817767803,
+      "bias_raw_mm": 46.72531362680289
+    },
+    "v04_intermediate_n": 7
+  }
+}

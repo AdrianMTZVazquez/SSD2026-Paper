@@ -1,0 +1,249 @@
+<title>Sesión nocturna O3D303</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: hoja de protocolo de laboratorio, una columna, tabla de tomas con casillas; lo hecho arriba y bloqueado */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #1b2430; --muted: #5b6878; --line: #d9dfe6;
+  --accent: #8a2d52; --accent-soft: #f3e4eb; --done: #1f7a4d; --done-soft: #e2f2e9; --warn: #9a6200; --warn-soft: #fbf0d9;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742;
+  --accent: #e68aad; --accent-soft: #3a2230; --done: #5fcf94; --done-soft: #17302a; --warn: #f0b955; --warn-soft: #3a2f17; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742;
+  --accent: #e68aad; --accent-soft: #3a2230; --done: #5fcf94; --done-soft: #17302a; --warn: #f0b955; --warn-soft: #3a2f17; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px; }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; font-weight: 600; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.count { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); font-weight: 400; }
+section { display: flex; flex-direction: column; gap: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.stat b { font-family: var(--f-mono); font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .85rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--done); width: 0; transition: width .25s; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--f-mono); font-weight: 500; white-space: nowrap; }
+td.num { font-family: var(--f-mono); white-space: nowrap; }
+td.note { color: var(--muted); font-size: .88rem; min-width: 220px; }
+tr.step td { background: var(--warn-soft); }
+tr.step td.what { font-weight: 500; color: var(--warn); }
+tr.is-done td:not(.chk) { opacity: .55; }
+tr.is-done td.id { text-decoration: line-through; }
+tr.locked td { background: var(--done-soft); }
+td.chk { width: 36px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--done); cursor: pointer; margin: 0; }
+input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[disabled] { cursor: default; }
+.tick { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: var(--done); color: var(--surface); font-size: 13px; font-weight: 700; }
+.pill { font-family: var(--f-mono); font-size: .72rem; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.pill.ok { background: var(--done-soft); color: var(--done); }
+.pill.cfg { background: var(--accent-soft); color: var(--accent); }
+.light { white-space: nowrap; }
+.phase td { background: var(--bg); font-family: var(--f-mono); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); padding-top: 14px; }
+.checklist { list-style: none; margin: 0; padding: 6px 0; }
+.checklist li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 16px; border-bottom: 1px solid var(--line); }
+.checklist li:last-child { border-bottom: 0; }
+.checklist label { cursor: pointer; }
+.checklist li.is-done label { color: var(--muted); text-decoration: line-through; }
+pre { margin: 0; padding: 14px 16px; font-family: var(--f-mono); font-size: .82rem; overflow-x: auto; line-height: 1.6; }
+.rules { margin: 0; padding: 14px 16px 14px 34px; display: flex; flex-direction: column; gap: 6px; }
+.rules strong { color: var(--accent); font-weight: 600; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid var(--line); }
+button.reset { align-self: flex-start; font: inherit; font-size: .82rem; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.reset:hover { color: var(--fg); border-color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Campaña de ruido · ifm O3D303 · 45 / 2266 µs</div>
+    <h1>Sesión nocturna de medición</h1>
+    <p class="sub">Lo ya adquirido aparece palomeado y bloqueado. Marca cada toma de esta noche conforme la termines; las marcas se guardan en este navegador.</p>
+  </header>
+
+  <div class="progress">
+    <div class="panel stat"><span>Campañas anteriores</span><b id="p-prev">10 / 10</b><div class="bar"><i style="width:100%"></i></div></div>
+    <div class="panel stat"><span>Preparativos</span><b id="p-prep">0 / 0</b><div class="bar"><i id="b-prep"></i></div></div>
+    <div class="panel stat"><span>Tomas de esta noche</span><b id="p-night">0 / 0</b><div class="bar"><i id="b-night"></i></div></div>
+  </div>
+
+  <section>
+    <h2>Ya adquirido <span class="count">data/raw · 216 sesiones + T01</span></h2>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th></th><th>ID</th><th>Distancia</th><th>Objetivo</th><th>Reps × frames</th><th>Nota</th></tr></thead>
+        <tbody id="prev"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Antes de empezar</h2>
+    <ul class="panel checklist" id="prep"></ul>
+  </section>
+
+  <section>
+    <h2>Tomas de esta noche, en orden <span class="count">~2.5 h · 1 larga + 42 cortas de 120 frames (~17 s c/u)</span></h2>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--warn-soft)"></i>Cambio de montaje, no es toma</span>
+      <span><span class="pill cfg">falta en config</span>Hay que agregarla a <code>config.PROTOCOL</code></span>
+    </div>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th></th><th>ID</th><th>Distancia</th><th>Objetivo</th><th>Luz</th><th>Reps × frames</th><th>Tiempo</th><th>Qué hacer</th></tr></thead>
+        <tbody id="night"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Campo <code>extra</code> en cada lote</h2>
+    <div class="panel"><pre>{"lighting": "off | led | lamp_far | lamp_near",
+ "lamp": "halógena 50 W",
+ "lamp_to_wall_m": 1.0,
+ "lux_wall": 0, "lux_table": 0,
+ "target": "wall | cardboard_black_gray",
+ "distance_measured_mm": 1352}</pre></div>
+  </section>
+
+  <section>
+    <h2>Reglas de la sesión</h2>
+    <ol class="panel rules">
+      <li><strong>No mover la cámara</strong> desde T02 hasta R04: comparten la misma vista a 1350 mm.</li>
+      <li>La lámpara <strong>nunca en cuadro</strong> ni apuntando a la lente, y lejos del cuerpo de la cámara.</li>
+      <li>Esperar <strong>~1 min</strong> después de cada cambio de luz antes de grabar.</li>
+      <li>Persiana cerrada todo el tiempo. Importa el infrarrojo (~850 nm): los LED casi no cuentan, la lámpara halógena sí.</li>
+      <li>Si algo falla, <strong>anotar la repetición y seguir</strong>; no reiniciar la secuencia.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Pendientes que no son tomas</h2>
+    <ul class="panel checklist" id="other"></ul>
+  </section>
+
+  <button class="reset" id="reset" type="button">Desmarcar todo lo de esta noche</button>
+</div>
+
+<script>
+const PREV = [
+  ["C01","500 mm","Pared","3 × 3000",""],["C02","800 mm","Pared","3 × 3000",""],["C03","1200 mm","Pared","3 × 3000",""],
+  ["C04","1500 mm","Pared","3 × 3000",""],["C05","1800 mm","Pared","3 × 3000",""],
+  ["V01","650 mm","Pared + mesa","50 × 120",""],["V02","1000 mm","Pared + mesa","50 × 120","rep_40 vacía ya marcada; la buena existe"],
+  ["V03","1350 mm","Pared + mesa","50 × 120",""],["V04","1700 mm","Pared + mesa","50 × 120","Tomada a mediodía: dos estados de ruido (¿nubes?)"],
+  ["T01","1200 mm","Pared","1 × 60 min","Arranque tibio 34.6 → 39.2 °C"]
+];
+const PREP = [
+  "Desconectar la cámara al menos 3 h antes (desde la tarde)",
+  "Lámpara incandescente o halógena (no LED); anotar tipo y watts",
+  "Cartón negro mate y cartón gris, A3 o mayor, y cinta",
+  "Cinta métrica o medidor láser",
+  "Teléfono con luxómetro (referencia relativa)",
+  "Persiana cerrada y de noche",
+  "Agregar T02 y R01–R06 a config.PROTOCOL"
+];
+const OTHER = [
+  "D1: confirmar si el GT de C03–C05 y V01–V04 fue medido o nominal, y el signo del desfase de 5.2 mm",
+  "Lista de autores, orden y autor de correspondencia"
+];
+// [id, dist, objetivo, luz, reps, tiempo, nota, cfgFalta] ; strings sueltos = fase ; {step} = cambio de montaje
+const NIGHT = [
+  "Prueba térmica en frío",
+  ["T02","1350 mm","Pared","Todo apagado","1 × 60 min","60 min","Conectar la cámara en frío y grabar de inmediato. No tocar nada durante la hora.",true],
+  "Luz ambiente · ida (ABCD)",
+  ["L01","1350 mm","Pared","Todo apagado","3 × 120","2 min","Arrancar justo al terminar T02, sin mover la cámara."],
+  ["L02","1350 mm","Pared","Sólo LED del cuarto","3 × 120","2 min","Control: debería igualar a L01."],
+  ["L03","1350 mm","Pared","Lámpara lejos (~2 m)","3 × 120","2 min","Lámpara apuntando a la pared, fuera de cuadro."],
+  ["L04","1350 mm","Pared","Lámpara cerca (~1 m)","3 × 120","2 min",""],
+  "Luz ambiente · vuelta (DCBA)",
+  ["L04b","1350 mm","Pared","Lámpara cerca (~1 m)","3 × 120 (reps 4–6)","2 min","Repetir de inmediato."],
+  ["L03b","1350 mm","Pared","Lámpara lejos (~2 m)","3 × 120 (reps 4–6)","2 min",""],
+  ["L02b","1350 mm","Pared","Sólo LED del cuarto","3 × 120 (reps 4–6)","2 min",""],
+  ["L01b","1350 mm","Pared","Todo apagado","3 × 120 (reps 4–6)","2 min","Fin de la prueba de luz."],
+  "Superficie nueva",
+  {step:"s1", what:"Pegar los cartones", time:"5 min", note:"Negro a un lado y gris al otro, cubriendo el centro de la imagen. No mover la cámara."},
+  ["R03","1350 mm","Cartones","Todo apagado","3 × 120","2 min","",true],
+  ["R04","1350 mm","Cartones","Lámpara cerca (~1 m)","3 × 120","2 min","Misma posición de lámpara que en L04.",true],
+  {step:"s2", what:"Mover la cámara a 800 mm", time:"5 min", note:"Medir y anotar la distancia real. La lámpara se queda donde estaba."},
+  ["R02","800 mm","Cartones","Lámpara cerca (~1 m)","3 × 120","2 min","",true],
+  ["R01","800 mm","Cartones","Todo apagado","3 × 120","2 min","",true],
+  {step:"s3", what:"Mover la cámara a 1700 mm", time:"5 min", note:"Medir y anotar la distancia real."},
+  ["R05","1700 mm","Cartones","Todo apagado","3 × 120","2 min","",true],
+  ["R06","1700 mm","Cartones","Lámpara cerca (~1 m)","3 × 120","2 min","Fin de la sesión. Dejar la cámara conectada o apagada, como prefieras.",true]
+];
+
+const KEY = "o3d303-sesion-nocturna-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const displayId = id => id.replace(/b$/, "");
+
+document.getElementById("prev").innerHTML = PREV.map(r =>
+  `<tr class="locked"><td class="chk"><span class="tick" aria-label="hecho">✓</span></td><td class="id">${r[0]}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td class="num">${r[3]}</td><td class="note">${esc(r[4])}</td></tr>`).join("");
+
+function listItems(el, items, prefix) {
+  el.innerHTML = items.map((t, i) => {
+    const id = `${prefix}-${i}`;
+    return `<li data-key="${id}"><input type="checkbox" id="${id}"><label for="${id}">${esc(t)}</label></li>`;
+  }).join("");
+}
+listItems(document.getElementById("prep"), PREP, "prep");
+listItems(document.getElementById("other"), OTHER, "other");
+
+document.getElementById("night").innerHTML = NIGHT.map(r => {
+  if (typeof r === "string") return `<tr class="phase"><td colspan="8">${esc(r)}</td></tr>`;
+  if (!Array.isArray(r)) {
+    const id = `night-${r.step}`;
+    return `<tr class="step" data-key="${id}"><td class="chk"><input type="checkbox" id="${id}" aria-label="${esc(r.what)}"></td><td class="what" colspan="5">${esc(r.what)}</td><td class="num">${r.time}</td><td class="note">${esc(r.note)}</td></tr>`;
+  }
+  const id = `night-${r[0]}`;
+  const cfg = r[7] ? ` <span class="pill cfg">falta en config</span>` : "";
+  return `<tr data-key="${id}" data-take="1"><td class="chk"><input type="checkbox" id="${id}" aria-label="${displayId(r[0])} hecha"></td><td class="id">${displayId(r[0])}${cfg}</td><td class="num">${r[1]}</td><td>${r[2]}</td><td class="light">${esc(r[3])}</td><td class="num">${r[4]}</td><td class="num">${r[5]}</td><td class="note">${esc(r[6])}</td></tr>`;
+}).join("");
+
+function refresh() {
+  document.querySelectorAll("[data-key]").forEach(row => {
+    const k = row.dataset.key, cb = document.getElementById(k);
+    cb.checked = !!state[k];
+    row.classList.toggle("is-done", !!state[k]);
+  });
+  const count = sel => { const all = [...document.querySelectorAll(sel)]; return [all.filter(r => state[r.dataset.key]).length, all.length]; };
+  const [pd, pt] = count("#prep [data-key]");
+  const [nd, nt] = count("#night [data-take]");
+  document.getElementById("p-prep").textContent = `${pd} / ${pt}`;
+  document.getElementById("p-night").textContent = `${nd} / ${nt}`;
+  document.getElementById("b-prep").style.width = `${100 * pd / pt}%`;
+  document.getElementById("b-night").style.width = `${100 * nd / nt}%`;
+}
+document.addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  state[e.target.id] = e.target.checked; save(); refresh();
+});
+let armed = false;
+document.getElementById("reset").addEventListener("click", e => {
+  if (!armed) { armed = true; e.target.textContent = "Confirmar: desmarcar todo"; setTimeout(() => { armed = false; e.target.textContent = "Desmarcar todo lo de esta noche"; }, 4000); return; }
+  Object.keys(state).forEach(k => { if (!k.startsWith("other")) delete state[k]; });
+  save(); refresh(); armed = false; e.target.textContent = "Desmarcar todo lo de esta noche";
+});
+refresh();
+</script>

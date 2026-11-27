@@ -1,0 +1,246 @@
+<title>Mapa del ruido O3D303</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: explicador de una columna; flujo de la cámara arriba, luego descomposición del error por escala de tiempo (eje log), modelos, aportaciones y la opinión sobre LSTM/Kalman */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #1b2430; --muted: #5b6878; --line: #d9dfe6; --grid: #e8ecf0;
+  --accent: #8a2d52; --accent-soft: #f3e4eb;
+  --c1: #2a6fdb; --c2: #b8560f; --c3: #8a2d52; --c4: #5b6878;
+  --good: #1f7a4d; --good-soft: #e2f2e9; --warn: #9a6200; --warn-soft: #fbf0d9; --bad: #b3261e; --bad-soft: #fbe5e3;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742; --grid: #232b35;
+  --accent: #e68aad; --accent-soft: #3a2230;
+  --c1: #6fa3f5; --c2: #eb9350; --c3: #e68aad; --c4: #98a5b4;
+  --good: #5fcf94; --good-soft: #17302a; --warn: #f0b955; --warn-soft: #3a2f17; --bad: #f08a80; --bad-soft: #3b1f1d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742; --grid: #232b35;
+  --accent: #e68aad; --accent-soft: #3a2230;
+  --c1: #6fa3f5; --c2: #eb9350; --c3: #e68aad; --c4: #98a5b4;
+  --good: #5fcf94; --good-soft: #17302a; --warn: #f0b955; --warn-soft: #3a2f17; --bad: #f08a80; --bad-soft: #3b1f1d; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 32px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* flujo */
+.flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.node { padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.node .k { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.node p { font-size: .88rem; color: var(--muted); }
+.node.core { border-color: var(--accent); background: var(--accent-soft); }
+.arrow { align-self: center; color: var(--muted); font-size: 1.2rem; }
+@media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .arrow { transform: rotate(90deg); justify-self: center; } }
+
+/* tablas */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.note { color: var(--muted); font-size: .88rem; min-width: 200px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+.pill { font-family: var(--f-mono); font-size: .72rem; padding: 2px 8px; border-radius: 99px; white-space: nowrap; display: inline-block; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.acc { background: var(--accent-soft); color: var(--accent); }
+tr.hl td { background: var(--accent-soft); }
+
+/* escala de tiempo */
+.chart { padding: 12px 8px 4px; }
+.chart svg { display: block; width: 100%; height: auto; min-width: 640px; }
+.chart text { font-family: var(--f-body); fill: var(--fg); }
+.chart .axis text { fill: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.chart .axis line { stroke: var(--grid); }
+.chart .lbl { font-size: 13px; font-weight: 500; }
+.chart .sub { font-size: 11.5px; fill: var(--muted); }
+
+/* aportaciones y opinión */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card .tag { font-family: var(--f-display); font-size: 1.6rem; font-weight: 600; color: var(--accent); line-height: 1; }
+.card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.v { padding: 16px; display: flex; flex-direction: column; gap: 10px; border-top-width: 4px; }
+.v.no { border-top-color: var(--bad); }
+.v.yes { border-top-color: var(--good); }
+.v.maybe { border-top-color: var(--warn); }
+.v ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: .9rem; }
+.kalman { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.kalman pre { margin: 0; padding: 12px 14px; background: var(--bg); border-radius: 6px; font-family: var(--f-mono); font-size: .84rem; overflow-x: auto; line-height: 1.65; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.callout { padding: 16px 18px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; display: flex; flex-direction: column; gap: 8px; }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="eyebrow">Doctorado · iToF O3D303 · estado al 25 nov 2026</div>
+    <h1>¿Cuánto ruido tiene cada píxel, y por qué?</h1>
+    <p class="muted">Ésa es la pregunta del paper. Esta página junta las piezas: qué sale de la cámara, de qué está hecho el error de un píxel, qué modelos probamos, qué aportaciones se pueden defender y dónde encajaría una LSTM o un estimador de estados.</p>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <h2>1. El flujo: de un frame a un mapa de incertidumbre</h2>
+    <div class="flow">
+      <div class="panel node"><span class="k">Entrada</span><h3>Salidas de la cámara</h3><p>z, amplitud, amplitud normalizada, confianza y temperatura. Nada más: la cámara es cerrada.</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="panel node"><span class="k">Paso 1</span><h3>Régimen de exposición</h3><p>Corta (45 µs) o larga (2266 µs), con el cociente amplitud / normalizada &lt; 0.5. Con un solo frame acierta en ~99 % de los píxeles.</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="panel node core"><span class="k">Paso 2 · el núcleo</span><h3>Modelo de ruido</h3><p>σ por píxel en mm, para ese frame. Aquí es donde compiten el modelo físico y la red.</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="panel node"><span class="k">Salida</span><h3>Usos</h3><p>Cuántos frames promediar, qué píxeles descartar y cuánto pesa cada medición al fusionar (ahí entra un Kalman).</p></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2>2. De qué está hecho el error de un píxel</h2>
+    <p>Cada componente vive en una escala de tiempo distinta. Esto es lo que decide si la historia (LSTM, Kalman) sirve o no: <strong>sólo ayuda en los componentes que tienen memoria</strong>.</p>
+    <div class="panel chart scroll"><svg id="ts" viewBox="0 0 900 330" role="img" aria-label="Componentes del error por escala de tiempo, eje logarítmico de un frame a una hora"></svg></div>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>Componente</th><th>Tamaño</th><th>Memoria</th><th>Quién lo atiende</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw" style="background:var(--c1)"></span>Ruido blanco por píxel</td><td class="num">4–56 mm por frame</td><td><span class="pill bad">ninguna</span> <span class="num muted">r₁ ≈ 0 (p5–p95 ±0.03)</span></td><td class="note">El modelo de ruido (aportación A). Baja con √N al promediar.</td></tr>
+          <tr><td><span class="sw" style="background:var(--c2)"></span>Modo común por exposición</td><td class="num">0.28 mm larga · 0.89 mm corta</td><td><span class="pill good">sí</span> <span class="num muted">Allan mínimo a 13–100 s</span></td><td class="note">Todo el frame se corre junto. Independiente entre exposiciones (r = 0.03) y sin relación con la amplitud. Explica el exceso de repetibilidad (aportación C).</td></tr>
+          <tr><td><span class="sw" style="background:var(--c3)"></span>Deriva térmica</td><td class="num">0.48 mm/°C corta · ~0.1 larga</td><td><span class="pill good">sí</span> <span class="num muted">τ = 15 min</span></td><td class="note">Depende de la exposición, no de la posición. La hoja de datos dice 0.2 mm/K (aportación B).</td></tr>
+          <tr><td><span class="sw" style="background:var(--c4)"></span>Piso de planitud y sesgo</td><td class="num">2.4 / 4.1 mm · sesgo 6.5–13 mm</td><td><span class="pill warn">estático</span></td><td class="note">No baja al promediar. El sesgo depende de confirmar el GT (D1).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2>3. Los modelos de ruido que probamos</h2>
+    <p>Error del σ predicho contra el medido, peor caso en V01–V04. Todos se ajustaron sólo con C01–C05.</p>
+    <div class="panel scroll">
+      <table>
+        <thead><tr><th>Modelo</th><th>Forma</th><th>¿Vio la mesa?</th><th>Pared</th><th>Mesa</th><th>Papel en el paper</th></tr></thead>
+        <tbody>
+          <tr><td>Distancia por régimen</td><td class="mono">ln σ = a + b·d</td><td>No</td><td class="num">10.7 %</td><td class="num">174 %</td><td class="note">El del manuscrito actual. Se reemplaza.</td></tr>
+          <tr><td>Amplitud (tipo Belhedi)</td><td class="mono">ln σ = c + β·ln A</td><td>No</td><td class="num" colspan="2">hasta 42 % por caso</td><td class="note">Antecedente de la literatura: la amplitud sola no basta.</td></tr>
+          <tr><td>Físico P0</td><td class="mono">σ² = K/A² + σ0²</td><td>No</td><td class="num">22 %</td><td class="num">47 %</td><td class="note">Sin término por superficie.</td></tr>
+          <tr class="hl"><td><strong>Físico P1</strong></td><td class="mono">K por superficie</td><td>Sí</td><td class="num">12 %</td><td class="num">18 %</td><td class="note"><span class="pill acc">aportación</span> Interpretable: 5–7 parámetros con significado físico.</td></tr>
+          <tr><td>Red, sólo pared</td><td class="mono">MLP 2×64, 6 variables</td><td>No</td><td class="num">5.2 %</td><td class="num">27 %</td><td class="note">Muestra que tampoco la red generaliza a una superficie nueva.</td></tr>
+          <tr><td>Red, pared + mesa</td><td class="mono">MLP 2×64, 6 variables</td><td>Sí</td><td class="num">6.2 %</td><td class="num">5.5 %</td><td class="note"><span class="pill acc">cota superior</span> Lo mejor alcanzable con estas variables.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <h3>Lo que falta saber</h3>
+      <p>Ningún modelo generaliza hoy a una superficie que no vio. La hipótesis es que la diferencia entre superficies es <strong>luz ambiente infrarroja reflejada</strong>. Si es así, en oscuro todas caen en la misma curva σ(A) y el modelo físico generaliza sin recalibrar. Eso lo deciden las tomas L y R de esta noche.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2>4. Las tres aportaciones y qué las sostiene</h2>
+    <div class="cards">
+      <div class="panel card"><span class="tag">A</span><h3>Modelo físico inverso de ruido</h3><p class="muted" style="font-size:.9rem">Ajustado a una cámara cerrada de doble exposición sólo con sus salidas estándar, con la red como cota superior.</p>
+        <ul><li>Ya: ajuste en pared y mesa (C, V)</li><li>Falta: mecanismo → <strong>L01–L04</strong></li><li>Falta: superficie nueva → <strong>R01–R06</strong></li></ul></div>
+      <div class="panel card"><span class="tag">B</span><h3>Deriva térmica por régimen</h3><p class="muted" style="font-size:.9rem">0.48 vs ~0.1 mm/°C, contra 0.2 mm/K de la hoja de datos.</p>
+        <ul><li>Ya: T01 (una corrida, arranque tibio)</li><li>Falta: réplica en frío → <strong>T02</strong></li></ul></div>
+      <div class="panel card"><span class="tag">C</span><h3>Exceso de repetibilidad explicado</h3><p class="muted" style="font-size:.9rem">Deriva térmica más modo común independiente por exposición; quitando la deriva, el exceso baja a 2–4× (en V01, de 7.7× a 3.3×).</p>
+        <ul><li>Ya: completa con V y T01</li><li>Falta: nada</li></ul></div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2>5. ¿LSTM o estimador de estados con históricos?</h2>
+    <p>La respuesta sale de la sección 2: la historia sólo aporta donde hay memoria. El ruido de cada píxel no tiene memoria; el modo común y la deriva térmica sí.</p>
+    <div class="verdict">
+      <div class="panel v no"><h3>LSTM para predecir σ</h3><span class="pill bad">no lo recomiendo</span>
+        <ul>
+          <li>El ruido por píxel es blanco (r₁ ≈ 0): el pasado no dice nada del siguiente valor que el modelo por frame no diga ya.</li>
+          <li>Para la deriva térmica sólo habría 2 series (T01, T02). Una LSTM las memoriza; un modelo exponencial de 2 parámetros no.</li>
+          <li>En un congreso de metrología pierde contra un modelo interpretable, y la red por frame ya cubre el papel de cota superior.</li>
+        </ul></div>
+      <div class="panel v yes"><h3>Filtro de Kalman informado por el modelo</h3><span class="pill good">sí, como aplicación</span>
+        <ul>
+          <li>Ataca justo lo que tiene memoria: modo común y deriva térmica.</li>
+          <li>Usa el σ del modelo físico como covarianza de medición R: demuestra para qué sirve un σ bien calibrado.</li>
+          <li>Trae su propia prueba metrológica: la consistencia de las innovaciones (NIS).</li>
+          <li>Se prueba con datos que ya existen: C (3000 frames), T01 y T02.</li>
+        </ul></div>
+      <div class="panel v maybe"><h3>Varianza móvil con históricos</h3><span class="pill warn">sólo como verificación</span>
+        <ul>
+          <li>Con N frames de una escena quieta da σ directo, sin modelo.</li>
+          <li>Pero el punto del paper es predecir σ con un solo frame, cuando la escena se mueve. Sirve para validar en línea, no como aportación.</li>
+        </ul></div>
+    </div>
+
+    <div class="panel kalman">
+      <h3>Cómo sería el estimador</h3>
+      <pre>estado     x = [ d_píxel ,  b_larga(t) ,  b_corta(t) ]
+                   profundidad   desplazamientos comunes del frame,
+                   (quieta)      uno por exposición
+proceso    b_r(t+1) = b_r(t) + k_r·ΔT + w_r        k_corta ≈ 0.48, k_larga ≈ 0.1 mm/°C (de T01)
+medición   z_píxel  = d_píxel + b_r(píxel) + v       R = σ²(A, superficie) del modelo físico</pre>
+      <ol class="steps">
+        <li><strong>Prueba:</strong> en C y T01, comparar la desviación de Allan del Kalman contra el promedio simple. Hoy el promedio deja de mejorar a los 13–100 s; el Kalman debería seguir bajando.</li>
+        <li><strong>Prueba de consistencia:</strong> NIS con R del modelo físico contra R constante. Si el modelo está bien calibrado, el NIS cae en su banda χ²; con R constante no.</li>
+        <li><strong>Límite honesto:</strong> estimar b_r necesita muchos píxeles quietos en el frame. En una escena que se mueve hace falta una región de referencia fija.</li>
+      </ol>
+    </div>
+
+    <div class="callout">
+      <h3>Mi recomendación</h3>
+      <p>Para el congreso: modelo físico como aportación, red como cota y deriva térmica por régimen. El Kalman entra como <strong>una subsección y una figura</strong> si los resultados salen limpios, porque convierte el mapa de σ en algo que mejora la medición. Si no cabe en 6 páginas, es el eje natural de la versión de revista. La LSTM la dejaría fuera; si un revisor la pide, la respuesta es el r₁ ≈ 0.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const svg = document.getElementById("ts");
+  const NS = "http://www.w3.org/2000/svg";
+  const x0 = 200, x1 = 880, tmin = 0.1, tmax = 7200;
+  const X = t => x0 + (Math.log10(t) - Math.log10(tmin)) / (Math.log10(tmax) - Math.log10(tmin)) * (x1 - x0);
+  const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
+  const ticks = [[0.142, "1 frame"], [1, "1 s"], [10, "10 s"], [60, "1 min"], [600, "10 min"], [3600, "1 h"]];
+  const g = el("g", { class: "axis" });
+  ticks.forEach(([t, s]) => {
+    const l = document.createElementNS(NS, "line"); l.setAttribute("x1", X(t)); l.setAttribute("x2", X(t)); l.setAttribute("y1", 20); l.setAttribute("y2", 290); g.appendChild(l);
+    const tx = document.createElementNS(NS, "text"); tx.setAttribute("x", X(t)); tx.setAttribute("y", 310); tx.setAttribute("text-anchor", "middle"); tx.textContent = s; g.appendChild(tx);
+  });
+  const rows = [
+    { c: "--c1", name: "Ruido blanco por píxel", sub: "sin memoria: r₁ ≈ 0", a: 0.142, b: 0.142, kind: "dot" },
+    { c: "--c2", name: "Modo común por exposición", sub: "domina tras el mínimo de Allan (13–100 s)", a: 12.6, b: 1500 },
+    { c: "--c3", name: "Deriva térmica", sub: "τ = 15 min; estable tras ~50 min", a: 300, b: 3600 },
+    { c: "--c4", name: "Piso de planitud y sesgo", sub: "no baja al promediar", a: 0.142, b: 7200, kind: "static" }
+  ];
+  rows.forEach((r, i) => {
+    const y = 50 + i * 64, col = `var(${r.c})`;
+    el("text", { x: 8, y: y - 2, class: "lbl" }, r.name);
+    el("text", { x: 8, y: y + 15, class: "sub" }, r.sub);
+    if (r.kind === "dot") {
+      el("circle", { cx: X(r.a), cy: y + 4, r: 7, fill: col });
+      el("line", { x1: X(r.a) + 10, x2: X(r.a) + 70, y1: y + 4, y2: y + 4, stroke: col, "stroke-width": 2, "stroke-dasharray": "3 4" });
+    } else if (r.kind === "static") {
+      el("rect", { x: X(r.a), y: y - 4, width: X(r.b) - X(r.a), height: 16, rx: 4, fill: col, opacity: 0.35 });
+    } else {
+      el("rect", { x: X(r.a), y: y - 4, width: X(r.b) - X(r.a), height: 16, rx: 4, fill: col });
+    }
+  });
+  el("text", { x: X(0.142) + 76, y: 58, class: "sub" }, "se promedia: baja con √N");
+})();
+</script>

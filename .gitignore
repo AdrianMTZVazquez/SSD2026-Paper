@@ -1,0 +1,18 @@
+# Datos crudos (58 GB de HDF5): no van al repositorio
+data/raw/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# LaTeX auxiliares
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.blg
+manuscript/*.bbl
+manuscript/*.out
+manuscript/*.synctex.gz
+
+# Editor
+.vscode/

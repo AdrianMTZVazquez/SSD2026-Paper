@@ -1,0 +1,206 @@
+{
+  "device": "GPU NVIDIA GeForce RTX 3050 Laptop GPU",
+  "summary": {
+    "lin_wall": {
+      "nll_wall_bits": 5.996486782901325,
+      "nll_table_bits": 5.700514498087553,
+      "sd_wall": 1.0021940123708284,
+      "sd_table": 1.1827030597636474,
+      "max_abs_err_wall_pct": 11.173145284444598,
+      "max_abs_err_table_pct": 37.334553042632955,
+      "errors_pct": {
+        "V01_wall_short": 4.3,
+        "V01_table": 13.2,
+        "V02_wall_short": -6.1,
+        "V02_table": -4.2,
+        "V03_wall_long": 1.7,
+        "V03_wall_short": 11.2,
+        "V03_table": 8.0,
+        "V04_wall_long": -7.0,
+        "V04_table": 37.3
+      }
+    },
+    "nn_wall": {
+      "nll_wall_bits": 5.987563269290719,
+      "nll_table_bits": 5.655014975645955,
+      "sd_wall": 0.9984484526637932,
+      "sd_table": 0.9920616724092193,
+      "max_abs_err_wall_pct": 5.181776014932893,
+      "max_abs_err_table_pct": 27.05108264178976,
+      "errors_pct": {
+        "V01_wall_short": 4.5,
+        "V01_table": -4.8,
+        "V02_wall_short": -2.7,
+        "V02_table": -27.1,
+        "V03_wall_long": -3.2,
+        "V03_wall_short": -1.7,
+        "V03_table": -7.2,
+        "V04_wall_long": -5.2,
+        "V04_table": 15.7
+      }
+    },
+    "lin_wall_table": {
+      "nll_wall_bits": 6.000822448639082,
+      "nll_table_bits": 5.630529056043132,
+      "sd_wall": 0.9894186580428681,
+      "sd_table": 0.9793766618808978,
+      "max_abs_err_wall_pct": 10.708726246160849,
+      "max_abs_err_table_pct": 11.209368418483756,
+      "errors_pct": {
+        "V01_wall_short": 7.7,
+        "V01_table": 8.9,
+        "V02_wall_short": -10.7,
+        "V02_table": -11.2,
+        "V03_wall_long": 3.1,
+        "V03_wall_short": 0.7,
+        "V03_table": -7.6,
+        "V04_wall_long": -7.5,
+        "V04_table": 5.6
+      }
+    },
+    "nn_wall_table": {
+      "nll_wall_bits": 5.98588681312064,
+      "nll_table_bits": 5.616244344652673,
+      "sd_wall": 0.9974839261031473,
+      "sd_table": 0.9769225045708589,
+      "max_abs_err_wall_pct": 6.18744850166808,
+      "max_abs_err_table_pct": 5.450604169571493,
+      "errors_pct": {
+        "V01_wall_short": 5.1,
+        "V01_table": 2.5,
+        "V02_wall_short": -2.3,
+        "V02_table": 0.2,
+        "V03_wall_long": -2.5,
+        "V03_wall_short": -0.1,
+        "V03_table": -5.5,
+        "V04_wall_long": -6.2,
+        "V04_table": -4.4
+      }
+    },
+    "dist_regime": {
+      "nll_wall_bits": 6.005518613321206,
+      "nll_table_bits": 7.589667187783463,
+      "sd_wall": 0.9441887460549926,
+      "sd_table": 2.263136839527142,
+      "max_abs_err_wall_pct": 10.704701109339943,
+      "max_abs_err_table_pct": 174.0338277404198,
+      "errors_pct": {
+        "V01_wall_short": -0.1,
+        "V01_table": 43.8,
+        "V02_wall_short": -8.9,
+        "V02_table": 50.6,
+        "V03_wall_long": -10.7,
+        "V03_wall_short": -6.0,
+        "V03_table": 92.6,
+        "V04_wall_long": -9.6,
+        "V04_table": 174.0
+      }
+    },
+    "oracle": {
+      "nll_wall_bits": 6.018670551594022,
+      "nll_table_bits": 5.601270282454639,
+      "sd_wall": 1.0000000006006635,
+      "sd_table": 0.9999999999840542
+    }
+  },
+  "per_case": {
+    "V01_wall_short": {
+      "sigma_obs_mm": 21.28013656616211,
+      "lin_wall": 4.319294746334301,
+      "nn_wall": 4.4523191901373105,
+      "lin_wall_table": 7.690746235489443,
+      "nn_wall_table": 5.105602813806298,
+      "dist_regime": -0.08808967545367308
+    },
+    "V01_table": {
+      "sigma_obs_mm": 28.933193435668944,
+      "lin_wall": 13.19701922307479,
+      "nn_wall": -4.7857053818542,
+      "lin_wall_table": 8.946484020408807,
+      "nn_wall_table": 2.5347321080012364,
+      "dist_regime": 43.839046844369236
+    },
+    "V02_wall_short": {
+      "sigma_obs_mm": 32.6815193939209,
+      "lin_wall": -6.117719033685221,
+      "nn_wall": -2.7319980453537895,
+      "lin_wall_table": -10.708726246160849,
+      "nn_wall_table": -2.3179164860567147,
+      "dist_regime": -8.867241557962357
+    },
+    "V02_table": {
+      "sigma_obs_mm": 6.519690761566162,
+      "lin_wall": -4.2397219730039515,
+      "nn_wall": -27.05108264178976,
+      "lin_wall_table": -11.209368418483756,
+      "nn_wall_table": 0.23727220785381142,
+      "dist_regime": 50.59019740531288
+    },
+    "V03_wall_long": {
+      "sigma_obs_mm": 5.106498279571533,
+      "lin_wall": 1.6967517595244397,
+      "nn_wall": -3.153215228406858,
+      "lin_wall_table": 3.0571532783763233,
+      "nn_wall_table": -2.4509091134331307,
+      "dist_regime": -10.704701109339943
+    },
+    "V03_wall_short": {
+      "sigma_obs_mm": 56.796339721679686,
+      "lin_wall": 11.173145284444598,
+      "nn_wall": -1.7104504524856456,
+      "lin_wall_table": 0.6736066117594364,
+      "nn_wall_table": -0.10928521396444957,
+      "dist_regime": -6.0439030952808555
+    },
+    "V03_table": {
+      "sigma_obs_mm": 10.358213844299316,
+      "lin_wall": 7.965344702823085,
+      "nn_wall": -7.231938499176072,
+      "lin_wall_table": -7.6188266759100065,
+      "nn_wall_table": -5.450604169571493,
+      "dist_regime": 92.56284529929921
+    },
+    "V04_wall_long": {
+      "sigma_obs_mm": 6.6202775001525875,
+      "lin_wall": -7.015714611684231,
+      "nn_wall": -5.181776014932893,
+      "lin_wall_table": -7.456880117560916,
+      "nn_wall_table": -6.18744850166808,
+      "dist_regime": -9.605936985776042
+    },
+    "V04_table": {
+      "sigma_obs_mm": 18.06905445098877,
+      "lin_wall": 37.334553042632955,
+      "nn_wall": 15.747741809306937,
+      "lin_wall_table": 5.620470416093082,
+      "nn_wall_table": -4.367687520860352,
+      "dist_regime": 174.0338277404198
+    }
+  },
+  "lin_weights": {
+    "lin_wall": [
+      -1.090582251548767,
+      0.34183281660079956,
+      0.652754545211792,
+      0.23064899444580078,
+      0.11984384804964066,
+      0.007790620904415846
+    ],
+    "lin_wall_table": [
+      -1.1467519998550415,
+      0.17239636182785034,
+      0.6861749291419983,
+      0.23772555589675903,
+      0.07474789768457413,
+      -0.24026177823543549
+    ]
+  },
+  "features": [
+    "lnA",
+    "lnA_norm",
+    "d",
+    "short",
+    "rho2",
+    "cos_incidence"
+  ]
+}

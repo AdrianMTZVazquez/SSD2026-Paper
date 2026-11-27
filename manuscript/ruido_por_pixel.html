@@ -1,0 +1,412 @@
+<title>Ruido por píxel O3D303</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: explicador de una columna; cada sección = pregunta, "qué ver", gráfica interactiva y nota de origen de los datos */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #1b2430; --muted: #5b6878; --line: #d9dfe6; --grid: #e9edf1;
+  --accent: #8a2d52; --accent-soft: #f3e4eb;
+  --s1: #257de0; --s2: #f47230; --ref: #1b2430;
+  --seq-lo: #eef4fb; --seq-hi: #0b3a73; --nodata: #d0d5db;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742; --grid: #252e38;
+  --accent: #e68aad; --accent-soft: #3a2230;
+  --s1: #338ced; --s2: #e76624; --ref: #e4e9ef;
+  --seq-lo: #16263a; --seq-hi: #a9d0fa; --nodata: #2a323c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --fg: #e4e9ef; --muted: #98a5b4; --line: #2d3742; --grid: #252e38;
+  --accent: #e68aad; --accent-soft: #3a2230;
+  --s1: #338ced; --s2: #e76624; --ref: #e4e9ef;
+  --seq-lo: #16263a; --seq-hi: #a9d0fa; --nodata: #2a323c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 32px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.eyebrow { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.see { padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: .92rem; max-width: none; }
+.see b { color: var(--accent); }
+.src { font-size: .8rem; color: var(--muted); font-family: var(--f-mono); }
+.chart { position: relative; padding: 10px 6px 6px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--f-body); font-size: 12px; fill: var(--muted); }
+.chart .lab { fill: var(--fg); font-size: 12.5px; font-weight: 500; }
+.chart .axt { font-family: var(--f-mono); font-size: 11px; }
+.chart .gl { stroke: var(--grid); stroke-width: 1; }
+.chart .ax { stroke: var(--line); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+  font-size: 12.5px; line-height: 1.4; box-shadow: 0 4px 14px rgb(0 0 0 / .12); white-space: nowrap; z-index: 5; color: var(--fg); }
+.tip .k { color: var(--muted); }
+.tip .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--fg); padding: 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend svg { overflow: visible; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: .82rem; padding: 5px 12px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--surface); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.stat b { font-family: var(--f-mono); font-size: 1.35rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .84rem; color: var(--muted); }
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 12px; }
+.map { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.map h3 { font-size: .9rem; font-weight: 600; }
+.map canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; cursor: crosshair; display: block; }
+.ramp { height: 8px; border-radius: 3px; }
+.rampl { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.readout { font-family: var(--f-mono); font-size: .84rem; padding: 0 12px 12px; color: var(--muted); min-height: 1.4em; }
+details { font-size: .88rem; }
+details summary { cursor: pointer; color: var(--muted); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .84rem; margin-top: 8px; }
+th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--f-mono); }
+th { font-family: var(--f-body); font-weight: 500; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.cmp { display: grid; grid-template-columns: auto auto auto; gap: 2px 18px; font-family: var(--f-mono); font-size: .86rem; padding: 4px 12px 12px; justify-content: start; }
+.cmp .h { color: var(--muted); font-family: var(--f-body); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="eyebrow">iToF O3D303 · tus datos de C01–C05, V03 y T01</div>
+    <h1>El ruido de un píxel, en ocho gráficas</h1>
+    <p class="muted">Cada píxel mide la distancia con un error que cambia frame a frame. Estas gráficas muestran cómo es ese error, de qué depende y qué parte se quita promediando. Pasa el cursor sobre cualquier gráfica para ver los valores.</p>
+  </header>
+
+  <div class="stats">
+    <div class="panel stat"><span>σ de un píxel, exposición larga (C04, 1500 mm)</span><b id="st-long">–</b></div>
+    <div class="panel stat"><span>σ de un píxel, exposición corta (C02, 800 mm)</span><b id="st-short">–</b></div>
+    <div class="panel stat"><span>Correlación entre frames seguidos</span><b id="st-acf">–</b></div>
+    <div class="panel stat"><span>Piso que no baja al promediar (larga / corta)</span><b>2.4 / 4.1 mm</b></div>
+  </div>
+
+  <section>
+    <h2>1. Un píxel, frame por frame</h2>
+    <p class="see"><b>Qué ver:</b> el error salta sin patrón alrededor de cero. En la exposición corta los saltos son unas cuatro veces más grandes. La franja marca ±σ.</p>
+    <div class="controls"><div class="seg" id="ts-scale"><button aria-pressed="true" data-v="same">Misma escala</button><button aria-pressed="false" data-v="own">Escala propia</button></div></div>
+    <div class="panel chart" id="c-ts"></div>
+    <div class="src">Píxel de σ mediano en la ROI central · C04 rep_01 (larga) y C02 rep_01 (corta) · primeros 420 frames (~60 s)</div>
+  </section>
+
+  <section>
+    <h2>2. ¿El error tiene forma de campana?</h2>
+    <p class="see"><b>Qué ver:</b> los errores divididos entre el σ de su píxel siguen casi exactamente una gaussiana. En escala logarítmica se ven las colas: un poco más pesadas que la gaussiana (curtosis en exceso de 0.30), pero sin errores extremos.</p>
+    <div class="controls"><div class="seg" id="h-scale"><button aria-pressed="true" data-v="lin">Escala lineal</button><button aria-pressed="false" data-v="log">Escala log</button></div></div>
+    <div class="panel chart" id="c-hist"></div>
+    <div class="panel cmp" id="hist-cmp"></div>
+    <div class="src">Pared de V03 (1350 mm), 10 repeticiones × 120 frames · porcentajes sobre las 4 validaciones (192 M errores)</div>
+  </section>
+
+  <section>
+    <h2>3. ¿El error tiene memoria?</h2>
+    <p class="see"><b>Qué ver:</b> la correlación de un frame con los siguientes es cero dentro del ruido estadístico (la franja gris). Saber el error de este frame no dice nada del siguiente. Por eso una LSTM no puede predecir el ruido de un píxel.</p>
+    <div class="panel chart" id="c-acf"></div>
+    <div class="src">Autocorrelación media sobre los píxeles de la ROI · 3000 frames por sesión · franja = ±2/√3000</div>
+  </section>
+
+  <section>
+    <h2>4. El mismo frame, visto como mapas</h2>
+    <p class="see"><b>Qué ver:</b> donde la amplitud es baja (orillas, mesa negra), σ es alta. El mapa de régimen muestra qué exposición usó cada píxel: corta en la pared cercana y brillante, larga en las zonas oscuras. El rectángulo es la ROI de la pared.</p>
+    <div class="panel">
+      <div class="maps">
+        <div class="map"><h3>Amplitud (escala log)</h3><canvas id="m-amp"></canvas><div class="ramp" id="r-amp"></div><div class="rampl" id="l-amp"></div></div>
+        <div class="map"><h3>σ temporal por píxel (mm, escala log)</h3><canvas id="m-sig"></canvas><div class="ramp" id="r-sig"></div><div class="rampl" id="l-sig"></div></div>
+        <div class="map"><h3>Régimen de exposición</h3><canvas id="m-reg"></canvas><div class="legend" style="padding:0"><span><i class="sw" style="width:10px;height:10px;border-radius:2px;background:var(--s1)"></i>Larga</span><span><i class="sw" style="width:10px;height:10px;border-radius:2px;background:var(--s2)"></i>Corta</span><span><i class="sw" style="width:10px;height:10px;border-radius:2px;background:var(--nodata)"></i>Inválido</span></div></div>
+      </div>
+      <div class="readout" id="m-read">Pasa el cursor sobre un mapa para leer el píxel.</div>
+    </div>
+    <div class="src" id="m-src">V03 rep_01 (1350 mm) · 120 frames · reducido 2× por mediana</div>
+  </section>
+
+  <section>
+    <h2>5. σ depende de la amplitud, del régimen y de la superficie</h2>
+    <p class="see"><b>Qué ver:</b> σ baja cuando sube la amplitud, en dos curvas separadas, una por exposición. La mesa (triángulos) queda por debajo de la pared a la misma amplitud. Las líneas son el modelo físico P1, σ² = K/A² + σ0², con un K por superficie. Esa diferencia entre superficies es lo que deben explicar las tomas de luz y de cartón.</p>
+    <div class="legend" id="lg-cloud"></div>
+    <div class="panel chart" id="c-cloud"></div>
+    <details><summary>Ver la tabla de medianas por bin</summary><div class="scroll" id="t-cloud"></div></details>
+    <div class="src">C01–C05, 15 sesiones, cada 10.º frame · puntos tenues = muestra de píxeles · marcadores grandes = mediana por bin de amplitud</div>
+  </section>
+
+  <section>
+    <h2>6. Promediar frames: lo que baja y lo que no</h2>
+    <p class="see"><b>Qué ver:</b> al promediar N frames, el error del plano baja al principio como 1/√N (la línea punteada), porque el ruido es blanco. Después se aplana en un piso que no se va: 2.4 mm en larga y 4.1 mm en corta. Ese piso es espacial (planitud), no temporal.</p>
+    <div class="legend" id="lg-avg"></div>
+    <div class="panel chart" id="c-avg"></div>
+    <div class="src">RMSE del plano ajustado tras promediar N frames · C01–C05 · plane_averaging_summary.csv</div>
+  </section>
+
+  <section>
+    <h2>7. Promediar píxeles: el modo común</h2>
+    <p class="see"><b>Qué ver:</b> la línea delgada es la desviación de Allan de un solo píxel: baja como 1/√τ, ruido blanco puro. Si los ~8000 píxeles de la ROI fueran independientes, su promedio estaría en la línea punteada. El promedio real (gruesa) queda varias veces por encima: todo el frame se mueve junto. Ése es el modo común, y es lo único con memoria que un Kalman podría seguir.</p>
+    <div class="controls"><div class="seg" id="al-sel"><button aria-pressed="true" data-v="0">Larga (C04)</button><button aria-pressed="false" data-v="1">Corta (C02)</button></div></div>
+    <div class="panel chart" id="c-allan"></div>
+    <div class="src">Desviación de Allan no traslapada · píxel = media de 400 píxeles de la ROI · 3000 frames</div>
+  </section>
+
+  <section>
+    <h2>8. Lo más lento: la temperatura</h2>
+    <p class="see"><b>Qué ver:</b> mientras la cámara se calienta, la distancia medida en la exposición corta sube unos 0.5 mm por °C. En la larga casi no cambia (~0.1 mm/°C). La hoja de datos da un solo valor para todo: 0.2 mm/K (línea gris).</p>
+    <div class="legend" id="lg-th"></div>
+    <div class="panel chart" id="c-th"></div>
+    <div class="src">T01 (1200 mm, 60 min, bloques de 1 min) · cambio de profundidad respecto al primer bloque</div>
+  </section>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 1) => (v == null || !isFinite(v)) ? "–" : Number(v).toLocaleString("es-MX", { maximumFractionDigits: d, minimumFractionDigits: d });
+function S(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+
+function scale(type, [d0, d1], [r0, r1]) {
+  if (type === "log") { const a = Math.log10(d0), b = Math.log10(d1); const f = v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); f.inv = p => 10 ** (a + (p - r0) / (r1 - r0) * (b - a)); return f; }
+  const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); f.inv = p => d0 + (p - r0) / (r1 - r0) * (d1 - d0); return f;
+}
+function logTicks(d0, d1) { const t = []; for (let e = Math.floor(Math.log10(d0)); e <= Math.ceil(Math.log10(d1)); e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v >= d0 * 0.999 && v <= d1 * 1.001) t.push(v); } return t; }
+function linTicks(d0, d1, n = 5) { const step = 10 ** Math.floor(Math.log10((d1 - d0) / n)); const s = [1, 2, 2.5, 5, 10].map(m => m * step).find(s => (d1 - d0) / s <= n + 1); const t = []; for (let v = Math.ceil(d0 / s) * s; v <= d1 + 1e-9; v += s) t.push(+v.toFixed(10)); return t; }
+
+function makeChart(host, o) {
+  host.innerHTML = "";
+  const W = o.w || 860, H = o.h || 320, m = Object.assign({ l: 62, r: 24, t: 14, b: 46 }, o.m || {});
+  const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.aria || "" }, host);
+  const X = scale(o.x.type, o.x.domain, [m.l, W - m.r]), Y = scale(o.y.type, o.y.domain, [H - m.b, m.t]);
+  const xt = o.x.ticks || (o.x.type === "log" ? logTicks(...o.x.domain) : linTicks(...o.x.domain));
+  const yt = o.y.ticks || (o.y.type === "log" ? logTicks(...o.y.domain) : linTicks(...o.y.domain));
+  const g = S("g", {}, svg);
+  yt.forEach(v => { S("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "gl" }, g); S("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", class: "axt" }, g, (o.y.fmt || (v => fmt(v, v < 1 && v !== 0 ? 2 : 0)))(v)); });
+  xt.forEach(v => { S("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, class: "gl" }, g); S("text", { x: X(v), y: H - m.b + 17, "text-anchor": "middle", class: "axt" }, g, (o.x.fmt || (v => fmt(v, v < 1 && v !== 0 ? 2 : 0)))(v)); });
+  S("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, class: "ax" }, g);
+  S("text", { x: (m.l + W - m.r) / 2, y: H - 8, "text-anchor": "middle" }, g, o.x.label);
+  S("text", { x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})` }, g, o.y.label);
+  const clipId = "c" + Math.random().toString(36).slice(2);
+  const cp = S("clipPath", { id: clipId }, S("defs", {}, svg)); S("rect", { x: m.l, y: m.t - 4, width: W - m.l - m.r, height: H - m.t - m.b + 8 }, cp);
+  const plot = S("g", { "clip-path": `url(#${clipId})` }, svg);
+  const over = S("g", {}, svg);
+  const pts = [];
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; host.appendChild(tip);
+  const cross = S("line", { y1: m.t, y2: H - m.b, stroke: css("--muted"), "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" }, over);
+  const ring = S("circle", { r: 5, fill: "none", stroke: css("--fg"), "stroke-width": 2, visibility: "hidden" }, over);
+  function move(ev) {
+    const r = svg.getBoundingClientRect(), k = W / r.width, px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+    let best = null, bd = 1e9;
+    for (const p of pts) { const d = o.xOnly ? Math.abs(p.x - px) + (p.yw ? Math.abs(p.y - py) * 0.02 : 0) : Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p; } }
+    if (!best || bd > (o.xOnly ? 40 : 36)) return leave();
+    tip.innerHTML = best.html; tip.hidden = false;
+    const hr = host.getBoundingClientRect(), tx = best.x / k + r.left - hr.left, ty = best.y / k + r.top - hr.top;
+    const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(tx + 12, 4), hr.width - tw - 4) + "px"; tip.style.top = Math.max(ty - tip.offsetHeight - 10, 4) + "px";
+    if (o.xOnly) { cross.setAttribute("x1", best.x); cross.setAttribute("x2", best.x); cross.setAttribute("visibility", "visible"); }
+    ring.setAttribute("cx", best.x); ring.setAttribute("cy", best.y); ring.setAttribute("visibility", "visible");
+  }
+  function leave() { tip.hidden = true; cross.setAttribute("visibility", "hidden"); ring.setAttribute("visibility", "hidden"); }
+  svg.addEventListener("pointermove", move); svg.addEventListener("pointerleave", leave);
+  const path = (data, attrs) => S("path", Object.assign({ d: data.filter(([x, y]) => isFinite(X(x)) && isFinite(Y(y)) && y > (o.y.type === "log" ? 0 : -Infinity)).map(([x, y], i) => (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1)).join(""), fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, attrs), plot);
+  return { svg, plot, over, X, Y, W, H, m, pts, path };
+}
+const sw = c => `<span class="sw" style="background:${c}"></span>`;
+function legend(el, items) { el.innerHTML = items.map(([html, label]) => `<span>${html}${label}</span>`).join(""); }
+const lineIco = (c, dash = "") => `<svg width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="${c}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ""}/></svg>`;
+const dotIco = c => `<svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="${c}"/></svg>`;
+const triIco = c => `<svg width="12" height="12"><path d="M6 1 L11 10 L1 10Z" fill="${c}"/></svg>`;
+const tri = (x, y, r) => `M${x} ${y - r} L${x + r * 0.95} ${y + r * 0.7} L${x - r * 0.95} ${y + r * 0.7}Z`;
+
+let D, M;
+Promise.all([fetch("ruido_pixel.json").then(r => r.json()), fetch("ruido_mapas.json").then(r => r.json())]).then(([d, m]) => { D = d; M = m; drawAll(); })
+  .catch(() => document.querySelectorAll(".chart").forEach(c => c.innerHTML = '<div class="loading">No se pudieron cargar los datos.</div>'));
+
+function drawAll() {
+  const [L, Sh] = D.pixels;
+  document.getElementById("st-long").textContent = fmt(L.sigma_mm, 1) + " mm";
+  document.getElementById("st-short").textContent = fmt(Sh.sigma_mm, 1) + " mm";
+  document.getElementById("st-acf").textContent = "r₁ = " + fmt(Math.max(Math.abs(L.acf_pixel[1]), Math.abs(Sh.acf_pixel[1])), 4);
+  drawTS("same"); drawHist("lin"); drawACF(); drawMaps(); drawCloud(); drawAvg(); drawAllan(0); drawThermal();
+}
+function seg(id, fn) { const el = document.getElementById(id); el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); fn(b.dataset.v); }); }
+seg("ts-scale", v => drawTS(v)); seg("h-scale", v => drawHist(v)); seg("al-sel", v => drawAllan(+v));
+
+function drawTS(mode) {
+  const host = document.getElementById("c-ts"); host.innerHTML = "";
+  const [L, Sh] = D.pixels, cols = [css("--s1"), css("--s2")];
+  const lim = Math.ceil(Math.max(...Sh.series_mm.map(Math.abs)) / 10) * 10;
+  [L, Sh].forEach((p, i) => {
+    const div = document.createElement("div"); host.appendChild(div); div.style.position = "relative";
+    const own = Math.ceil(Math.max(...p.series_mm.map(Math.abs)) / 5) * 5, lm = mode === "same" ? lim : own;
+    const n = p.series_mm.length, tmax = (n - 1) / p.fps;
+    const c = makeChart(div, { h: 190, x: { type: "lin", domain: [0, tmax], label: i ? "tiempo (s)" : "" }, y: { type: "lin", domain: [-lm, lm], label: "error (mm)" }, xOnly: true, m: { b: i ? 46 : 26 } });
+    S("rect", { x: c.m.l, width: c.W - c.m.l - c.m.r, y: c.Y(p.sigma_mm), height: c.Y(-p.sigma_mm) - c.Y(p.sigma_mm), fill: cols[i], opacity: 0.13 }, c.plot);
+    c.path(p.series_mm.map((v, k) => [k / p.fps, v]), { stroke: cols[i], "stroke-width": 1.3 });
+    S("text", { x: c.m.l + 8, y: c.m.t + 14, class: "lab" }, c.over, `${i ? "Corta" : "Larga"} · ${p.measurement} · σ = ${fmt(p.sigma_mm, 1)} mm`);
+    p.series_mm.forEach((v, k) => c.pts.push({ x: c.X(k / p.fps), y: c.Y(v), html: `${sw(cols[i])}<b>${i ? "Corta" : "Larga"}</b><br><span class="k">frame</span> ${k} · <span class="k">t</span> ${fmt(k / p.fps, 1)} s<br><span class="k">error</span> ${fmt(v, 1)} mm (${fmt(v / p.sigma_mm, 2)} σ)` }));
+  });
+}
+
+function drawHist(mode) {
+  const h = D.histogram, e = h.edges, dens = h.density, log = mode === "log";
+  const gauss = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const c = makeChart(document.getElementById("c-hist"), { h: 300, x: { type: "lin", domain: [-5, 5], label: "error / σ del píxel" }, y: log ? { type: "log", domain: [1e-6, 1], label: "densidad", fmt: v => v >= 0.01 ? fmt(v, 2) : v.toExponential(0) } : { type: "lin", domain: [0, 0.55], label: "densidad" }, xOnly: true });
+  const base = log ? c.Y(1e-6) : c.Y(0);
+  dens.forEach((v, i) => {
+    if (v <= 0) return;
+    const x0 = c.X(e[i]) + 1, x1 = c.X(e[i + 1]) - 1, y = c.Y(Math.max(v, log ? 1e-6 : 0));
+    S("path", { d: `M${x0} ${base} L${x0} ${y + 3} Q${x0} ${y} ${x0 + 3} ${y} L${x1 - 3} ${y} Q${x1} ${y} ${x1} ${y + 3} L${x1} ${base}Z`, fill: css("--s1"), opacity: 0.85 }, c.plot);
+    const mid = (e[i] + e[i + 1]) / 2;
+    c.pts.push({ x: c.X(mid), y, html: `<span class="k">intervalo</span> ${fmt(e[i], 2)} a ${fmt(e[i + 1], 2)} σ<br><span class="k">medido</span> ${v.toExponential(2)}<br><span class="k">gaussiana</span> ${gauss(mid).toExponential(2)}` });
+  });
+  const gx = []; for (let x = -5; x <= 5.001; x += 0.05) gx.push([x, gauss(x)]);
+  c.path(gx, { stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" });
+  S("text", { x: c.X(1.35), y: c.Y(log ? 0.3 : 0.38), class: "lab" }, c.over, "gaussiana ideal");
+  S("text", { x: c.X(-4.8), y: c.Y(log ? 0.2 : 0.5), class: "lab" }, c.over, "medido");
+  const st = D.histogram_stats, ref = { within_1: 68.27, within_2: 95.45, within_3: 99.73 };
+  document.getElementById("hist-cmp").innerHTML = `<span class="h">Dentro de</span><span class="h">Medido</span><span class="h">Gaussiana</span>` +
+    [1, 2, 3].map(k => `<span>±${k} σ</span><span>${fmt(100 * st["within_" + k], 1)} %</span><span>${fmt(ref["within_" + k], 1)} %</span>`).join("");
+}
+
+function drawACF() {
+  const [L, Sh] = D.pixels, cols = [css("--s1"), css("--s2")];
+  const c = makeChart(document.getElementById("c-acf"), { h: 280, x: { type: "lin", domain: [0.3, 30.7], label: "retardo (frames; 1 frame ≈ 0.14 s)", ticks: [1, 5, 10, 15, 20, 25, 30] }, y: { type: "lin", domain: [-0.1, 0.1], label: "autocorrelación", ticks: [-0.1, -0.05, 0, 0.05, 0.1], fmt: v => fmt(v, 2) } });
+  const b = 2 / Math.sqrt(3000);
+  S("rect", { x: c.m.l, width: c.W - c.m.l - c.m.r, y: c.Y(b), height: c.Y(-b) - c.Y(b), fill: css("--muted"), opacity: 0.15 }, c.plot);
+  S("line", { x1: c.m.l, x2: c.W - c.m.r, y1: c.Y(0), y2: c.Y(0), stroke: css("--muted"), "stroke-width": 1 }, c.plot);
+  [L, Sh].forEach((p, i) => p.acf_lags.forEach((k, j) => {
+    if (!k) return; const x = c.X(k + (i ? 0.18 : -0.18)), y = c.Y(p.acf_pixel[j]);
+    S("line", { x1: x, x2: x, y1: c.Y(0), y2: y, stroke: cols[i], "stroke-width": 2 }, c.plot);
+    S("circle", { cx: x, cy: y, r: 4, fill: cols[i], stroke: css("--surface"), "stroke-width": 2 }, c.plot);
+    c.pts.push({ x, y, html: `${sw(cols[i])}<b>${i ? "Corta (C02)" : "Larga (C04)"}</b><br><span class="k">retardo</span> ${k} frames<br><span class="k">r</span> ${fmt(p.acf_pixel[j], 4)}` });
+  }));
+  S("text", { x: c.X(22), y: c.Y(0.085), class: "lab" }, c.over, "ruido de un píxel: r ≈ 0");
+  S("text", { x: c.X(22), y: c.Y(b) - 6 }, c.over, "franja: ruido estadístico ±2/√N");
+  const lg = document.createElement("div"); lg.className = "legend"; legend(lg, [[dotIco(cols[0]), "Larga (C04)"], [dotIco(cols[1]), "Corta (C02)"]]); document.getElementById("c-acf").prepend(lg);
+}
+
+function hexRgb(h) { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function drawMaps() {
+  const { H, W } = M, lo = hexRgb(css("--seq-lo")), hi = hexRgb(css("--seq-hi")), nd = hexRgb(css("--nodata")), c1 = hexRgb(css("--s1")), c2 = hexRgb(css("--s2"));
+  const mix = t => lo.map((v, i) => Math.round(v + (hi[i] - v) * t));
+  const amp = M.amplitude, sig = M.sigma_mm, reg = M.short;
+  const fin = a => a.filter(v => v != null && v > 0).sort((x, y) => x - y), q = (a, p) => a[Math.floor(p * (a.length - 1))];
+  const fa = fin(amp), fs = fin(sig);
+  const ar = [q(fa, 0.02), q(fa, 0.98)], sr = [q(fs, 0.02), q(fs, 0.98)];
+  const lt = (v, [a, b]) => Math.min(1, Math.max(0, (Math.log(v) - Math.log(a)) / (Math.log(b) - Math.log(a))));
+  function paint(id, fn) {
+    const cv = document.getElementById(id); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), img = ctx.createImageData(W, H);
+    for (let k = 0; k < W * H; k++) { const c = fn(k); img.data.set([c[0], c[1], c[2], 255], k * 4); }
+    ctx.putImageData(img, 0, 0);
+    const [r0, r1, c0, cc1] = M.roi; ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1; ctx.strokeRect(c0 + 0.5, r0 + 0.5, cc1 - c0 - 1, r1 - r0 - 1);
+    return cv;
+  }
+  const cvs = [
+    paint("m-amp", k => amp[k] == null || amp[k] <= 0 ? nd : mix(lt(amp[k], ar))),
+    paint("m-sig", k => sig[k] == null || sig[k] <= 0 ? nd : mix(lt(sig[k], sr))),
+    paint("m-reg", k => sig[k] == null ? nd : (reg[k] ? c2 : c1))];
+  const grad = `linear-gradient(90deg, ${css("--seq-lo")}, ${css("--seq-hi")})`;
+  document.getElementById("r-amp").style.background = grad; document.getElementById("r-sig").style.background = grad;
+  document.getElementById("l-amp").innerHTML = `<span>${fmt(ar[0], 0)}</span><span>${fmt(Math.sqrt(ar[0] * ar[1]), 0)}</span><span>${fmt(ar[1], 0)}</span>`;
+  document.getElementById("l-sig").innerHTML = `<span>${fmt(sr[0], 1)} mm</span><span>${fmt(Math.sqrt(sr[0] * sr[1]), 1)}</span><span>${fmt(sr[1], 0)} mm</span>`;
+  const rd = document.getElementById("m-read");
+  cvs.forEach(cv => {
+    cv.addEventListener("pointermove", ev => {
+      const r = cv.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left) / r.width * W), y = Math.floor((ev.clientY - r.top) / r.height * H);
+      if (x < 0 || y < 0 || x >= W || y >= H) return; const k = y * W + x;
+      rd.textContent = `fila ${y * 2}, col ${x * 2} · amplitud ${fmt(amp[k], 0)} · σ ${fmt(sig[k], 1)} mm · régimen ${sig[k] == null ? "inválido" : reg[k] ? "corta" : "larga"}${M.table[k] ? " · mesa" : ""}`;
+    });
+    cv.addEventListener("pointerleave", () => rd.textContent = "Pasa el cursor sobre un mapa para leer el píxel.");
+  });
+}
+
+function drawCloud() {
+  const G = D.cloud, col = { long: css("--s1"), short: css("--s2") };
+  legend(document.getElementById("lg-cloud"), [[dotIco(col.long), "Larga · pared"], [triIco(col.long), "Larga · mesa"], [dotIco(col.short), "Corta · pared"], [triIco(col.short), "Corta · mesa"], [lineIco(css("--muted")), "Modelo P1, pared"], [lineIco(css("--muted"), "6 4"), "Modelo P1, mesa"]]);
+  const c = makeChart(document.getElementById("c-cloud"), { h: 400, x: { type: "log", domain: [30, 6000], label: "amplitud cruda A (escala log)" }, y: { type: "log", domain: [1, 300], label: "σ temporal (mm, escala log)" } });
+  for (const [k, g] of Object.entries(G)) {
+    const [reg, surf] = k.split("_"), cl = col[reg];
+    g.sample.forEach(([a, s]) => { if (surf === "wall") S("circle", { cx: c.X(a), cy: c.Y(s), r: 1.8, fill: cl, opacity: 0.22 }, c.plot); else S("path", { d: tri(c.X(a), c.Y(s), 2.4), fill: cl, opacity: 0.22 }, c.plot); });
+  }
+  for (const [k, g] of Object.entries(G)) {
+    const [reg, surf] = k.split("_"), cl = col[reg];
+    c.path(g.model, { stroke: cl, "stroke-width": 2, "stroke-dasharray": surf === "table" ? "6 4" : "" });
+  }
+  for (const [k, g] of Object.entries(G)) {
+    const [reg, surf] = k.split("_"), cl = col[reg];
+    const mod = a => { let b = g.model[0]; for (const p of g.model) if (Math.abs(Math.log(p[0] / a)) < Math.abs(Math.log(b[0] / a))) b = p; return b[1]; };
+    g.bins.forEach(([a, med, p10, p90, n]) => {
+      const x = c.X(a), y = c.Y(med);
+      if (surf === "wall") S("circle", { cx: x, cy: y, r: 4.5, fill: cl, stroke: css("--surface"), "stroke-width": 2 }, c.plot);
+      else S("path", { d: tri(x, y, 5.5), fill: cl, stroke: css("--surface"), "stroke-width": 2 }, c.plot);
+      c.pts.push({ x, y, html: `${sw(cl)}<b>${reg === "long" ? "Larga" : "Corta"} · ${surf === "wall" ? "pared" : "mesa"}</b><br><span class="k">A ≈</span> ${fmt(a, 0)} · <span class="k">píxeles</span> ${n.toLocaleString("es-MX")}<br><span class="k">σ mediana</span> ${fmt(med, 1)} mm (p10–p90 ${fmt(p10, 1)}–${fmt(p90, 1)})<br><span class="k">modelo P1</span> ${fmt(mod(a), 1)} mm` });
+    });
+  }
+  S("text", { x: c.X(1200), y: c.Y(2.2), class: "lab" }, c.over, "larga: piso σ0 ≈ 3 mm");
+  S("text", { x: c.X(70), y: c.Y(130), class: "lab" }, c.over, "corta");
+  document.getElementById("t-cloud").innerHTML = "<table><tr><th>Grupo</th><th>A</th><th>σ mediana (mm)</th><th>p10</th><th>p90</th><th>píxeles</th></tr>" +
+    Object.entries(G).flatMap(([k, g]) => g.bins.map(b => `<tr><td>${k}</td><td>${fmt(b[0], 0)}</td><td>${fmt(b[1], 2)}</td><td>${fmt(b[2], 2)}</td><td>${fmt(b[3], 2)}</td><td>${b[4]}</td></tr>`)).join("") + "</table>";
+}
+
+function drawAvg() {
+  const col = { long: css("--s1"), short: css("--s2") }, floors = { long: 2.39, short: 4.10 };
+  legend(document.getElementById("lg-avg"), [[lineIco(col.long), "Larga"], [lineIco(col.short), "Corta"], [lineIco(css("--ref"), "2 4"), "Si sólo fuera ruido blanco (1/√N)"], [lineIco(css("--muted"), "6 4"), "Piso medido"]]);
+  const c = makeChart(document.getElementById("c-avg"), { h: 380, x: { type: "log", domain: [1, 3000], label: "frames promediados N (escala log)" }, y: { type: "log", domain: [1, 60], label: "RMSE del plano (mm, escala log)" }, m: { r: 70 } });
+  for (const [r, f] of Object.entries(floors)) {
+    S("line", { x1: c.m.l, x2: c.W - c.m.r, y1: c.Y(f), y2: c.Y(f), stroke: col[r], "stroke-width": 1.5, "stroke-dasharray": "6 4", opacity: 0.8 }, c.plot);
+    S("text", { x: c.W - c.m.r + 6, y: c.Y(f) + 4 }, c.over, `piso ${fmt(f, 1)}`);
+  }
+  const big = D.averaging.reduce((a, b) => b.rmse[0] > a.rmse[0] ? b : a);
+  c.path([1, 3000].map(N => [N, big.rmse[0] / Math.sqrt(N)]), { stroke: css("--ref"), "stroke-width": 1.5, "stroke-dasharray": "2 4" });
+  D.averaging.forEach(a => {
+    c.path(a.N.map((N, i) => [N, a.rmse[i]]), { stroke: col[a.regime] });
+    a.N.forEach((N, i) => { const x = c.X(N), y = c.Y(a.rmse[i]); S("circle", { cx: x, cy: y, r: 3.5, fill: col[a.regime], stroke: css("--surface"), "stroke-width": 1.5 }, c.plot);
+      c.pts.push({ x, y, html: `${sw(col[a.regime])}<b>${a.id.split("_")[0]} · ${fmt(a.d, 0)} mm · ${a.regime === "long" ? "larga" : "corta"}</b><br><span class="k">N</span> ${N} · <span class="k">RMSE</span> ${fmt(a.rmse[i], 2)} mm<br><span class="k">1/√N desde N=1</span> ${fmt(a.rmse[0] / Math.sqrt(N), 2)} mm` }); });
+    S("text", { x: c.X(a.N[0]) + 6, y: c.Y(a.rmse[0]) - 6, class: "lab" }, c.over, `${fmt(a.d, 0)} mm`);
+  });
+}
+
+function drawAllan(i) {
+  const p = D.pixels[i], cl = i ? css("--s2") : css("--s1"), al = p.allan, npx = 8000;
+  const all = [...al.pixel_mm, ...al.roi_mean_mm, ...al.pixel_mm.map(v => v / Math.sqrt(npx))];
+  const c = makeChart(document.getElementById("c-allan"), { h: 360, x: { type: "log", domain: [0.1, 150], label: "tiempo promediado τ (s, escala log)" }, y: { type: "log", domain: [Math.min(...all) * 0.7, Math.max(...all) * 1.5], label: "desviación de Allan (mm, escala log)" } });
+  c.path(al.tau_s.map((t, k) => [t, al.pixel_mm[k]]), { stroke: cl, "stroke-width": 1.5 });
+  c.path(al.tau_s.map((t, k) => [t, al.pixel_mm[k] / Math.sqrt(npx)]), { stroke: css("--ref"), "stroke-width": 1.5, "stroke-dasharray": "2 4" });
+  c.path(al.tau_s.map((t, k) => [t, al.roi_mean_mm[k]]), { stroke: cl, "stroke-width": 3.5 });
+  al.tau_s.forEach((t, k) => {
+    [["un píxel", al.pixel_mm[k]], ["promedio de la ROI", al.roi_mean_mm[k]]].forEach(([n, v]) => {
+      const x = c.X(t), y = c.Y(v); S("circle", { cx: x, cy: y, r: 3.5, fill: cl, stroke: css("--surface"), "stroke-width": 1.5 }, c.plot);
+      c.pts.push({ x, y, html: `${sw(cl)}<b>${n}</b><br><span class="k">τ</span> ${fmt(t, 1)} s · <span class="k">σ_Allan</span> ${fmt(v, 3)} mm<br><span class="k">esperado si fueran independientes</span> ${fmt(al.pixel_mm[k] / Math.sqrt(npx), 3)} mm<br><span class="k">exceso</span> ${fmt(al.roi_mean_mm[k] / (al.pixel_mm[k] / Math.sqrt(npx)), 1)}×` });
+    });
+  });
+  const l = al.tau_s.length - 1;
+  S("text", { x: c.X(al.tau_s[1]) + 6, y: c.Y(al.pixel_mm[1]) - 8, class: "lab" }, c.over, "un píxel");
+  S("text", { x: c.X(al.tau_s[1]) + 6, y: c.Y(al.roi_mean_mm[1]) - 8, class: "lab" }, c.over, "promedio real de la ROI");
+  S("text", { x: c.X(al.tau_s[1]) + 6, y: c.Y(al.pixel_mm[1] / Math.sqrt(npx)) + 16 }, c.over, "si los ~8000 píxeles fueran independientes");
+  const ex = al.roi_mean_mm[0] / (al.pixel_mm[0] / Math.sqrt(npx));
+  S("text", { x: c.X(al.tau_s[l]) - 4, y: c.Y(Math.sqrt(al.roi_mean_mm[0] * al.pixel_mm[0] / Math.sqrt(npx))), "text-anchor": "end", class: "lab" }, c.over, `modo común: ${fmt(ex, 1)}× sobre lo esperado a 1 frame`);
+}
+
+function drawThermal() {
+  const T = D.thermal, col = [css("--s1"), css("--s2")];
+  legend(document.getElementById("lg-th"), [[dotIco(col[1]), "Corta"], [dotIco(col[0]), "Larga"], [lineIco(css("--muted"), "6 4"), "Hoja de datos: 0.2 mm/K"]]);
+  const t0 = T.temp_c[0], t1 = T.temp_c[T.temp_c.length - 1];
+  const ys = [...T.d_long, ...T.d_short];
+  const c = makeChart(document.getElementById("c-th"), { h: 340, x: { type: "lin", domain: [Math.floor(t0 * 2) / 2, Math.ceil(t1 * 2) / 2], label: "temperatura de la iluminación (°C)" }, y: { type: "lin", domain: [Math.min(-0.5, ...ys), Math.max(...ys) + 0.5], label: "cambio de profundidad (mm)" }, m: { r: 110 } });
+  c.path([[t0, 0], [t1, 0.2 * (t1 - t0)]], { stroke: css("--muted"), "stroke-width": 1.5, "stroke-dasharray": "6 4" });
+  [["Larga", T.d_long, 0], ["Corta", T.d_short, 1]].forEach(([n, d, i]) => {
+    c.path(T.temp_c.map((t, k) => [t, d[k]]), { stroke: col[i], "stroke-width": 1.5, opacity: 0.6 });
+    T.temp_c.forEach((t, k) => { const x = c.X(t), y = c.Y(d[k]); S("circle", { cx: x, cy: y, r: 3.5, fill: col[i], stroke: css("--surface"), "stroke-width": 1.5 }, c.plot);
+      c.pts.push({ x, y, html: `${sw(col[i])}<b>${n}</b><br><span class="k">minuto</span> ${fmt(T.t_min[k], 0)} · <span class="k">T</span> ${fmt(t, 2)} °C<br><span class="k">cambio</span> ${fmt(d[k], 2)} mm` }); });
+  });
+  const k = T.temp_c.length - 1;
+  S("text", { x: c.W - c.m.r + 6, y: c.Y(T.d_short[k]) + 4, class: "lab" }, c.over, "corta ≈ 0.5 mm/°C");
+  S("text", { x: c.W - c.m.r + 6, y: c.Y(T.d_long[k]) + 14, class: "lab" }, c.over, "larga ≈ 0.1 mm/°C");
+  S("text", { x: c.W - c.m.r + 6, y: c.Y(0.2 * (t1 - t0)) - 4 }, c.over, "hoja de datos");
+}
+</script>

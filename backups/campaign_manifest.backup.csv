@@ -1,0 +1,7 @@
+session_path,campaign,measurement_id,repetition,ground_truth_mm,requested_frames,requested_duration_s,stored_frames,estimated_missing_frames,sensor_effective_fps,host_effective_fps,mean_invalid_pct,final_status,simulated
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C01_0500mm\rep_01,characterization,C01,1,500.0,3000,,3000,0,7.0424930953450975,7.042587302238202,0.0,SUCCESS,False
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C01_0500mm\rep_02,characterization,C01,2,500.0,3000,,3000,0,7.0422304526121815,7.042309349211153,0.0,SUCCESS,False
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C01_0500mm\rep_03,characterization,C01,3,500.0,3000,,3000,0,7.0422946644870485,7.042333372427325,0.0,SUCCESS,False
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C02_0800mm\rep_01,characterization,C02,1,800.0,3000,,3000,0,7.0421579407387025,7.041801423975708,2.3315541781450872e-05,SUCCESS,False
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C02_0800mm\rep_02,characterization,C02,2,800.0,3000,,141,0,7.039036384075166,7.0361879590157725,4.5791571420198115e-05,INCOMPLETE,False
+c:\Users\segan\Documents\Doctorado\Articulos\SSD\data\raw\characterization\C02_0800mm\rep_03,characterization,C02,3,800.0,3000,,3000,0,7.042272620979005,7.042288767463049,2.7619949494949493e-05,SUCCESS,False
