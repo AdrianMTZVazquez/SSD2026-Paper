@@ -1,27 +1,29 @@
 # Adquisición iToF O3D303 — ruido axial aleatorio
 
 Notebook de **adquisición cruda** para la campaña de caracterización (C01–C05),
-validación independiente (V01–V04) y estabilidad térmica (T01). No promedia, no
-filtra y no corrige.
+validación independiente (V01–V04), estabilidad térmica (T01, T02), luz ambiente
+(L05, L06) y superficie no vista (S01, S02). No promedia, no filtra y no corrige.
 
-## Campañas pendientes
+## Campañas
 
-Hechas: C01–C05, V01–V04, T01.
+Adquisición cerrada el 2026-11-29. Los datos crudos están en Drive
+(`dataset/SSD/raw`) y no se versionan.
 
-| Campaña | Distancia | Condición | Tomas | Duración | Prioridad |
-|---|---|---|---|---|---|
-| **T02** (térmica) | 1350 mm | Oscuro, cámara fría (apagada ≥3 h) | 1 corrida continua | 60 min | Mínima |
-| **L01** | 1350 mm | Oscuro | 3+3 × 120 frames | 5 min | Mínima |
-| **L02** | 1350 mm | Luz del cuarto | 3+3 × 120 frames | 5 min | Opcional |
-| **L03** | 1350 mm | Lámpara lejos | 3+3 × 120 frames | 5 min | Opcional |
-| **L04** | 1350 mm | Lámpara cerca | 3+3 × 120 frames | 5 min | Mínima |
-| **R03 / R04** | 1350 mm | Cartón / tela, oscuro (lámpara cerca opcional) | 3 × 120 frames c/u | 2–15 min | Mínima (tela, oscuro) |
-| **R01 / R02** | 800 mm | Cartón / tela | 3 × 120 frames c/u | 10 min | Opcional |
-| **R05 / R06** | 1700 mm | Cartón / tela | 3 × 120 frames c/u | 10 min | Opcional |
-| **D1** | — | Confirmar la distancia real (GT) con cinta o láser | 1 por distancia | 5–10 min | Mínima |
+| Campaña | Distancia | Condición | Tomas | Resultado |
+|---|---|---|---|---|
+| C01–C05 | 500–1700 mm | Pared, laboratorio | 3 c/u | Ajuste del modelo P1 |
+| V01–V04 | varias | Pared, laboratorio | 50 c/u | Validación independiente |
+| T01 | 1200 mm | Cámara tibia (34.6 → 39.2 °C) | 1 × 60 min | Corta 0.51 mm/°C |
+| T02 | 1100 mm | Cámara fría (21.6 → 34.8 °C), τ = 19.8 min | 1 × 60 min | Corta 0.45 mm/°C (r = 0.985), larga −0.06 mm/°C |
+| L05 | 1100 mm | Día, luz del cuarto, ventana y puerta abiertas | 3 × 120 | Sin efecto medible (+4 % σ) |
+| L06 | 1100 mm | Base: luz apagada, todo cerrado | 3 × 120 | Referencia del montaje |
+| S01 | 1100 mm | Tela sobre la pared | 3 × 120 | σ y medido/predicho dentro de 5 % de L06 |
+| S02 | 700 mm | Tela sobre la pared | 3 × 120 | Corta, medido/predicho 1.11 |
+| D1 | 1100 mm | Distancia lente–pared con cinta | — | 1100 mm; sesgo Z−GT constante ≈ +55 mm |
 
-Mínimo para el paper (~1 h 20 min, una noche, sin mover la cámara): T02 → L01 →
-tela a oscuras → L04 → D1.
+Montaje fuera del laboratorio (T02, L*, S*): máximo 1100 mm, siempre hay luz
+tenue. Análisis: `python -m analysis.thermal_t01 T02`,
+`python -m analysis.ambient_check <ID>`, `python -m analysis.surface_check`.
 
 ## Preparación
 

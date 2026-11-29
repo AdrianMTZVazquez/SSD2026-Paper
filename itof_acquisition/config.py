@@ -28,6 +28,7 @@ CAMPAIGN_DIRS = {
     "validation": "validation",
     "thermal": "thermal",
     "ambient": "ambient",
+    "surface": "surface",
 }
 
 
@@ -64,6 +65,8 @@ PROTOCOL: dict[str, MeasurementSpec] = {
         _spec("V04", "validation", 1700, 50, frames=120),
         # C. Estabilidad térmica: 60 min por duración
         _spec("T01", "thermal", 1200, 1, duration=3600.0),
+        # T02: réplica de T01 a 1100 mm (máximo del setup actual), cámara fría, luz tenue.
+        _spec("T02", "thermal", 1100, 1, duration=3600.0),
         # D. Luz ambiente a 1350 mm (ambas exposiciones en la ROI): 4 condiciones x 6 x 120.
         #    Se adquieren en orden ABCD-DCBA (3 + 3 repeticiones) para separar luz de deriva.
         #    De noche, persiana cerrada. Lo que importa es el infrarrojo cercano (~850 nm):
@@ -73,6 +76,13 @@ PROTOCOL: dict[str, MeasurementSpec] = {
         _spec("L02", "ambient", 1350, 6, frames=120),
         _spec("L03", "ambient", 1350, 6, frames=120),
         _spec("L04", "ambient", 1350, 6, frames=120),
+        # Setup fuera del laboratorio (máx. 1100 mm), 2026-11-29, tras T02 (cámara caliente):
+        # L05 luz de día interior + luz del cuarto, ventana y puerta abiertas; L06 base (todo cerrado).
+        _spec("L05", "ambient", 1100, 3, frames=120),
+        _spec("L06", "ambient", 1100, 3, frames=120),
+        # E. Superficie no vista por el modelo: tela pegada a la pared, misma luz que L06.
+        MeasurementSpec("S01", "surface", 1100.0, 3, 120, None, surface="fabric on wall"),
+        MeasurementSpec("S02", "surface", 700.0, 3, 120, None, surface="fabric on wall"),
     )
 }
 

@@ -1,6 +1,6 @@
 """Análisis de la toma térmica T01 (arranque en frío, 3600 s a 1200 mm).
 
-Uso (desde SSD/):  python -m analysis.thermal_t01
+Uso (desde SSD/):  python -m analysis.thermal_t01 [T01|T02]   (T01 por omisión)
 
 La sesión se procesa en bloques de BLOCK_S segundos (lectura por trozos; el
 archivo pesa ~15 GB). En cada bloque, dentro de la ROI:
@@ -23,6 +23,7 @@ Escribe:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import h5py
@@ -44,7 +45,9 @@ from .quicklook import Window  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "derived"
-SESSION = measurement_path(ROOT / "data", PROTOCOL["T01"]) / "rep_01"
+MID = sys.argv[1] if len(sys.argv) > 1 else "T01"
+SESSION = measurement_path(ROOT / "data", PROTOCOL[MID]) / "rep_01"
+TAG = MID.lower()
 BLOCK_S = 60.0
 INK = "#333333"
 
@@ -86,7 +89,7 @@ def main() -> None:
             rows.append(row)
             print(f"  {row['t_min']:5.1f} min  {row['temp_c']:5.2f} °C  short {row['pct_short']:5.1f}%", flush=True)
     df = pd.DataFrame(rows)
-    df.to_csv(OUT / "t01_blocks.csv", index=False)
+    df.to_csv(OUT / f"{TAG}_blocks.csv", index=False)
 
     # temperatura: ajuste exponencial sobre todos los frames
     p, _ = curve_fit(exp_rise, t, temp, p0=(temp[-1] + 1, temp[-1] - temp[0], 900), maxfev=20000)
@@ -114,7 +117,7 @@ def main() -> None:
                         "stable_within_0p1mm_after_min": float(stable.iloc[0]) if len(stable) else None,
                         "sigma_first_mm": float(g[sig].iloc[0]), "sigma_last_mm": float(g[sig].iloc[-1]),
                         "sigma_change_pct_per_c": float(ks),
-                        "sigma_model_mm": float(DEFAULT_MODEL.sigma(1200, reg == "short"))}
+                        "sigma_model_mm": float(DEFAULT_MODEL.sigma(PROTOCOL[MID].nominal_distance_mm, reg == "short"))}
     # Allan del régimen largo (serie continua, concatenando bloques)
     if series_long:
         x = np.concatenate(series_long)
@@ -124,7 +127,7 @@ def main() -> None:
         summary["allan_long"] = {"tau_min_s": float(taus[i] / fps), "adev_min_mm": float(adev[i]),
                                  "adev_1frame_mm": float(adev[0]),
                                  "adev_at_600s_mm": float(np.interp(600, taus / fps, adev))}
-    (OUT / "t01_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (OUT / f"{TAG}_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     # figura
     fig, ax = plt.subplots(3, 1, figsize=(COL_W, 3.9), sharex=True)
@@ -148,7 +151,7 @@ def main() -> None:
     ax[2].set_title("(c) Temporal noise relative to the last 5 min", fontsize=7.5)
     ax[2].set_xlabel("Time since start (min)")
     fig.tight_layout(h_pad=0.5)
-    fig.savefig(FIG / "fig_t01.pdf")
+    fig.savefig(FIG / f"fig_{TAG}.pdf")
     plt.close(fig)
     print(json.dumps(summary, indent=1, default=lambda v: round(float(v), 4)))
 
