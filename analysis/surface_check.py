@@ -66,6 +66,11 @@ def rep_stats(path: Path, gt: float, prm: dict) -> list[dict]:
             "ratio_p90": float(ratio.quantile(0.9)),
             "bias_mm": float(zmed[m].median()) - gt,
         })
+    m = good & (amp > 0)
+    out.append({"exp": "todos", "px": int(m.sum()),
+                "short_frac": float((short & m).sum() / m.sum()),
+                "sigma_med_mm": float(sd[m].median()),
+                "sigma_rms_mm": float((sd[m] ** 2).mean().sqrt())})
     out.append({"exp": "inválidos_%", "px": round(100 * float(bad.float().mean()), 3)})
     return out
 
@@ -85,6 +90,9 @@ def main(ids: list[str]) -> None:
                     print(f"{mid} {d['rep']} {d['exp']:5s} px {d['px']:5d} amp {d['amp_med']:6.0f} "
                           f"σ {d['sigma_med_mm']:6.2f} mm  med/pred {d['ratio_med']:.2f} "
                           f"({d['ratio_p10']:.2f}–{d['ratio_p90']:.2f})  sesgo {d['bias_mm']:+6.1f} mm")
+                elif d["exp"] == "todos":
+                    print(f"{mid} {d['rep']} todos px {d['px']} corta {100 * d['short_frac']:.1f} % "
+                          f"σ mediano {d['sigma_med_mm']:.2f} mm, σ rms {d['sigma_rms_mm']:.2f} mm")
                 elif d["exp"] == "inválidos_%":
                     print(f"{mid} {d['rep']} inválidos {d['px']} %")
                 else:

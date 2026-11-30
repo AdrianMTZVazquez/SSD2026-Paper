@@ -87,11 +87,11 @@ def write_tex(df: pd.DataFrame) -> None:
     lines = [r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
              r" & & \multicolumn{2}{c}{1 frame} & \multicolumn{2}{c}{10 frames} & \multicolumn{2}{c}{120 frames} \\",
              r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
-             r"ID & Regime & Meas. & Model & Meas. & Model & Meas. & Model \\", r"\midrule"]
-    for mid, regime, _ in cases:
+             r"$d$ (mm) & Regime & Meas. & Model & Meas. & Model & Meas. & Model \\", r"\midrule"]
+    for mid, regime, dist in cases:
         g = df[(df.measurement_id == mid) & (df.regime == regime)].set_index("N")
         cells = " & ".join(f"{g.loc[N, 'rmse_obs_mm']:.2f} & {g.loc[N, 'rmse_pred_mm']:.2f}" for N in cols)
-        lines.append(f"{mid} & {regime} & {cells} \\\\")
+        lines.append(f"{dist:.0f} & {regime} & {cells} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     TEX.parent.mkdir(parents=True, exist_ok=True)
     TEX.write_text("\n".join(lines) + "\n", encoding="utf-8")

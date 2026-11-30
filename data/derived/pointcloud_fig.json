@@ -1,0 +1,32 @@
+{
+  "session": "V03 rep 45",
+  "target_mm": 8.0,
+  "N": 78,
+  "frames_needed_long_median": 1.0,
+  "panels": {
+    "1": {
+      "long": {
+        "rms_meas_mm": 12.207747198356072,
+        "rms_pred_mm": 13.343965077724594,
+        "pixels": 5407
+      },
+      "short": {
+        "rms_meas_mm": 57.653201872359816,
+        "rms_pred_mm": 59.5644248317943,
+        "pixels": 2437
+      }
+    },
+    "78": {
+      "long": {
+        "rms_meas_mm": 3.0603954534074482,
+        "rms_pred_mm": 2.7163787117086784,
+        "pixels": 5407
+      },
+      "short": {
+        "rms_meas_mm": 8.631747557931964,
+        "rms_pred_mm": 7.829570350139342,
+        "pixels": 2437
+      }
+    }
+  }
+}

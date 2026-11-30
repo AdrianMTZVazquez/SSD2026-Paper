@@ -118,16 +118,23 @@ def main() -> None:
     OUT.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
     names = {"global": "Single global noise", "distance": "Distance only, no regimes",
-             "ours_fixed": "Proposed, fixed regime per pixel", "ours": "Proposed, regime per frame",
+             "ours_fixed": "Proposed, regime per pixel", "ours": "Proposed, regime per frame",
              "oracle": "Empirical per pixel (in-sample)"}
     lines = [r"\begin{tabular}{@{}lccc@{}}", r"\toprule",
-             r"Noise model & NLL (bits) & Gain (bits) & Normalized SD \\", r"\midrule"]
+             r"Noise model & NLL $\downarrow$ & Gain & Norm.\ SD $\to 1$ \\", r"\midrule"]
+    # el mejor se marca sólo entre modelos ajustados en caracterización (no el empírico in-sample)
+    fitted = [m for m in models if m != "oracle"]
+    best_nll = min(fitted, key=lambda m: res[m]["nll_bits"])
+    best_sd = min(fitted, key=lambda m: abs(res[m]["normalized_sd"] - 1))
+    bold = lambda txt, on: rf"\textbf{{{txt}}}" if on else txt
     for m in models:
         r = res[m]
         gain = "--" if m == "ours" else f"{r['gain_of_ours_bits']:+.2f}"
         if m == "oracle":
             lines.append(r"\midrule")
-        lines.append(f"{names[m]} & {r['nll_bits']:.2f} & {gain} & {r['normalized_sd']:.2f} \\\\")
+        nll = bold("%.2f" % r["nll_bits"], m == best_nll)
+        sd = bold("%.2f" % r["normalized_sd"], m == best_sd)
+        lines.append(f"{names[m]} & {nll} & {gain} & {sd} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     TEX.parent.mkdir(parents=True, exist_ok=True)
     TEX.write_text("\n".join(lines) + "\n", encoding="utf-8")
