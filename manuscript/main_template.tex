@@ -1,0 +1,481 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% --- Packages added for this paper (not in the template) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{clong}{HTML}{2A78D6}
+\definecolor{cshort}{HTML}{EB6834}
+\sisetup{detect-all, range-phrase=--, range-units=single}
+\DeclareSIPrefix\micro{\ensuremath{\mu}}{-6}
+
+% --- SSD checker adjustment ---
+% SSD upload check: top >= 0.75 in, bottom >= 1 in, left and right >= 1 in.
+\addtolength{\topmargin}{2pt}
+\addtolength{\textheight}{-2pt}
+\addtolength{\textwidth}{-0.68in}
+\addtolength{\oddsidemargin}{0.34in}
+\addtolength{\evensidemargin}{0.34in}
+\setlength{\columnwidth}{\dimexpr(\textwidth-\columnsep)/2\relax}
+
+\begin{document}
+
+\title{Modeling Temporal Noise by Exposure Regime in a Dual-Exposure Indirect Time-of-Flight Camera}
+
+\author{\IEEEauthorblockN{Adrián Martínez-Vázquez}
+\IEEEauthorblockA{\textit{Facultad de Informática} \\
+\textit{Universidad Autónoma de Querétaro}\\
+Querétaro, Mexico \\
+hector.adrian.martinez@uaq.mx}
+\and
+\IEEEauthorblockN{Hugo Jiménez-Hernández}
+\IEEEauthorblockA{\textit{Facultad de Informática} \\
+\textit{Universidad Autónoma de Querétaro}\\
+Querétaro, Mexico \\
+hugo.jimenez@uaq.edu.mx}
+\and
+\IEEEauthorblockN{Jorge-Luis Pérez-Ramos}
+\IEEEauthorblockA{\textit{Facultad de Informática} \\
+\textit{Universidad Autónoma de Querétaro}\\
+Querétaro, Mexico \\
+jorge.luis.perez@uaq.edu.mx}
+\and
+\IEEEauthorblockN{Ana-Marcela Herrera-Navarro}
+\IEEEauthorblockA{\textit{Facultad de Informática} \\
+\textit{Universidad Autónoma de Querétaro}\\
+Querétaro, Mexico \\
+mherrera@uaq.mx}
+\and
+\IEEEauthorblockN{Daniel Canton-Enriquez}
+\IEEEauthorblockA{\textit{Facultad de Informática} \\
+\textit{Universidad Autónoma de Querétaro}\\
+Querétaro, Mexico \\
+daniel.canton@uaq.mx}
+% \and
+% \IEEEauthorblockN{Teresa Hernández-Díaz}
+% \IEEEauthorblockA{\textit{Facultad de Informática} \\
+% \textit{Universidad Autónoma de Querétaro}\\
+% Querétaro, Mexico}
+}
+
+\maketitle
+
+\begin{abstract}
+Commercial indirect time-of-flight (iToF) cameras merge several exposures into one depth image without reporting which exposure produced each pixel. Since the temporal noise of the two exposures differs by an order of magnitude, noise statistics pooled over an image region mix two populations and depend on the scene. We characterize an ifm O3D303 camera in dual-exposure mode from raw data, infer the exposure of each pixel from its amplitude channels, and fit a log-linear model of noise versus distance for each regime. At four held-out distances the model predicts the observed noise within 8\%, and it computes the noise map of a full frame in 3.2 ms, which makes it a candidate input for real-time depth fusion. Under the tested conditions, warm-up, indoor daylight and a textile target changed the noise of each regime by less than 5\%, although the textile reduced the pooled noise by 57\% by changing the share of short-exposure pixels. A thermal drift common to the whole image, stronger for the short exposure, limits useful averaging to 25 to 100 s.
+\end{abstract}
+
+\begin{IEEEkeywords}
+time-of-flight camera, depth noise, high dynamic range, thermal drift
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------
+\section{Introduction}
+% ---------------------------------------------------------------------
+Indirect time-of-flight cameras measure depth from the phase shift of modulated illumination and deliver dense range images at video rate, which has made them common in robotics, inspection and body measurement \cite{Foix2011,He2019,Giancola2018}. Their depth estimates are affected by systematic errors, such as wiggling, multipath and thermal offsets, and by random temporal noise whose magnitude depends on the received signal amplitude and on the background light \cite{Bamji2022,Godbaz2012}. Sensor fusion in moving scenes, where frames cannot be averaged, needs the uncertainty of every pixel in every frame, and it must be computed fast enough not to drop frames.
+
+Many industrial iToF cameras extend their dynamic range by acquiring two or more exposures and selecting, per pixel, the one that is neither saturated nor too dark \cite{Hahne2011,ifmO3D303}. The selection is internal to the firmware and is usually not exposed to the user. A region of interest that contains pixels from both exposures therefore mixes two noise populations, and the fraction of each population changes with distance and target reflectance. Noise curves obtained by pooling such pixels are not monotonic and cannot be transferred to other scenes.
+
+This paper makes the following contributions:
+\begin{itemize}
+\item A raw acquisition protocol for an ifm O3D303 camera, with characterization, independent validation, thermal, ambient light and target tests.
+\item A classifier of the exposure regime of each pixel, based on the ratio of the amplitude to the normalized amplitude channels, which requires no access to firmware internals.
+\item A log-linear model of temporal depth noise versus distance for each regime, validated within \SI{\pm 8}{\percent} at four distances not used for fitting and computable from a single frame in about \SI{2}{\percent} of the frame period.
+\item An analysis showing that a regime-dependent thermal drift, not frame noise, limits frame averaging in static scenes.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Related Work}
+% ---------------------------------------------------------------------
+Surveys and metrological comparisons describe the main error sources and calibration strategies of ToF cameras \cite{Foix2011,He2019,Giancola2018}. In continuous-wave iToF cameras, depth precision is influenced by photon shot noise from the received signal and background illumination, together with electronic noise. Consequently, its dependence on demodulated amplitude varies with the dominant noise source and acquisition conditions \cite{Bamji2022,IlladeQuinteiro2015,Belhedi2015}. Nonlinear phase responses and multipath interference introduce additional systematic range errors \cite{Godbaz2012}. Experimental studies have examined distance accuracy, warm-up behavior, temperature effects, and sensor-specific performance \cite{Chiabrando2009,Frangez2022}, including comparisons of recent high-resolution cameras \cite{LopezParedes2023}. Although previous studies have examined how amplitude and integration time affect depth noise, less is known about the noise associated with individual exposures in commercial iToF cameras and how accurately these models predict noise at distances not used during fitting.
+
+% ---------------------------------------------------------------------
+\section{Experimental Setup and Protocol}
+% ---------------------------------------------------------------------
+The ifm O3D303 \cite{ifmO3D303} has a $352\times264$ pixel sensor. It was operated in dual-exposure mode at \SI{45}{\micro\second} and \SI{2266}{\micro\second}, at about 7 frames per second. All frames were stored without averaging, filtering or masking, with all output channels, the illumination temperature and the sensor timestamps. Invalid pixels, given by bit~0 of the confidence word, were excluded; they represented at most \SI{0.02}{\percent} of the analyzed pixels.
+
+The camera was fixed to a carriage that slides along an aluminum rail perpendicular to a planar matte white wall (Fig.~\ref{fig:mount}). A transverse profile against the wall keeps the optical axis perpendicular to it, and the distance $d$ was read on a graduated level along the rail. The carriage was not moved between the sessions of a distance. An error of \SI{10}{\milli\meter} in $d$ changes the noise predicted by \eqref{eq:model} by at most \SI{1.5}{\percent}, and the temporal analysis does not depend on the absolute ground truth. A window with a translucent blind is next to the setup, and ambient light was not otherwise controlled.
+
+\begin{figure}[t]
+\vspace*{4pt}% keeps the photo below the 0.75 in top margin
+\centering
+\begin{tikzpicture}[font=\scriptsize\sffamily, >={Stealth[length=3pt]},
+  lab/.style={fill=white, fill opacity=0.85, text opacity=1, rounded corners=1pt,
+    inner sep=1.2pt, align=center},
+  pt/.style={->, draw=cshort, line width=0.7pt}]
+% (a) side view
+\node[anchor=south west, inner sep=0] (a) at (0,0) {\includegraphics[height=1.45in]{figures/mount_1.jpg}};
+\begin{scope}[x={(a.south east)}, y={(a.north west)}]
+  \node[lab] (cam) at (0.13,0.80) {Camera};
+  \draw[pt] (cam.south) -- (0.20,0.60);
+  \node[lab] (car) at (0.12,0.42) {Carriage};
+  \draw[pt] (car.east) -- (0.245,0.40);
+  \node[lab] (lev) at (0.52,0.48) {Graduated level};
+  \draw[pt] (lev.south) -- (0.52,0.34);
+  \node[lab] (rail) at (0.40,0.15) {Rail};
+  \draw[pt] (rail.north) -- (0.40,0.27);
+  \node[lab] (ref) at (0.70,0.12) {Reference\\profile};
+  \draw[pt] (ref.east) -- (0.83,0.20);
+  \node[lab] (wall) at (0.82,0.62) {Wall\\target};
+  \node[lab, font=\footnotesize\bfseries\sffamily] at (0.04,0.05) {(a)};
+\end{scope}
+% (b) view toward the wall
+\node[anchor=south west, inner sep=0] (b) at ($(a.south east)+(0.08,0)$) {\includegraphics[height=1.45in]{figures/mount_2.jpg}};
+\begin{scope}[shift={(b.south west)}, x={($(b.south east)-(b.south west)$)}, y={($(b.north west)-(b.south west)$)}]
+  \node[lab] at (0.50,0.80) {Wall target};
+  \node[lab] (ref2) at (0.22,0.62) {Reference\\profile};
+  \draw[pt] (ref2.south) -- (0.30,0.52);
+  \node[lab] (rail2) at (0.22,0.30) {Rail};
+  \draw[pt] (rail2.east) -- (0.44,0.32);
+  \node[lab] (cam2) at (0.80,0.10) {Camera};
+  \draw[pt] (cam2.west) -- (0.62,0.08);
+  \node[lab, font=\footnotesize\bfseries\sffamily] at (0.09,0.05) {(b)};
+\end{scope}
+\end{tikzpicture}
+\caption{Laboratory setup. (a) Side view. (b) View toward the wall. The cold-start, ambient light and textile tests used a second room.}
+\label{fig:mount}
+\end{figure}
+
+Table~\ref{tab:protocol} summarizes the protocol. The validation distances are interleaved with the five characterization distances, and all sessions at a distance were acquired consecutively without moving the target, between \SIrange{29.9}{41.6}{\celsius}. The other tests used a second room with a different wall at \SI{1100}{\milli\meter}: a warm-up from a cold start at \SI{21.6}{\celsius}, daylight with the window and door open against a closed, unlit room, and a textile sheet on the wall.
+
+\begin{table}[t]
+\centering
+\caption{Acquisition protocol}
+\label{tab:protocol}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lp{1.95cm}ll@{}}
+\toprule
+Campaign & $d$ (mm) & Condition & Sessions \\
+\midrule
+Characterization & 500, 800, 1200, 1500, 1800 & wall & $3\times3000$ fr. \\
+Validation & 650, 1000, 1350, 1700 & wall & $50\times120$ fr. \\
+Thermal & 1200 & wall, warm start & $1\times\SI{60}{\minute}$ \\
+Thermal & 1100 & wall 2, cold start & $1\times\SI{60}{\minute}$ \\
+Ambient light & 1100 & wall 2, light, dark & $3\times120$ fr. \\
+Target & 1100, 700 & textile, wall 2 & $3\times120$ fr. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Methods}
+% ---------------------------------------------------------------------
+Every statistic is computed separately for each exposure regime, as in the chain of Fig.~\ref{fig:pipeline}. A calibration on a planar target at known distances produces six parameters, and these parameters turn any later frame into a map of its expected noise.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=3pt]},
+  box/.style={draw=black!40, rounded corners=1.5pt, align=center, fill=white,
+    minimum height=6.5mm, text width=31mm, inner sep=2pt},
+  res/.style={box, draw=clong, fill=clong!8},
+  lane/.style={font=\scriptsize\itshape, text=black!60, anchor=south, inner sep=0},
+  arr/.style={->, draw=black!55}]
+\def\dy{9.5mm}
+\def\dx{42mm}
+% calibration column
+\node[box] (c1) at (0,0) {Planar target at known $d$};
+\node[box] (c2) at (0,-\dy) {Regime: $\rho=A/\tilde A<0.5$};
+\node[box] (c3) at (0,-2*\dy) {Noise $\sigma_r$ per regime};
+\node[box] (c4) at (0,-3*\dy) {Fit $\ln\sigma_r=a_r+b_r d$};
+\node[res] (p)  at (0,-4*\dy) {$a_r,\ b_r,\ F_r$};
+\node[lane] at ($(c1.north)+(0,1.2mm)$) {Calibration, once per setup};
+% prediction column
+\node[box] (u1) at (\dx,0) {Frame $z,\ A,\ \tilde A$};
+\node[box] (u2) at (\dx,-\dy) {Regime per pixel};
+\node[box] (u3) at (\dx,-2*\dy) {$\hat\sigma=\exp(a_r+b_r z)$};
+\node[res] (u4) at (\dx,-3*\dy) {Noise map};
+\node[res] (u5) at (\dx,-4*\dy) {Frames to average};
+\node[lane] at ($(u1.north)+(0,1.2mm)$) {Prediction, every frame};
+\foreach \a/\b in {c1/c2,c2/c3,c3/c4,c4/p,u1/u2,u2/u3,u3/u4,u4/u5} \draw[arr] (\a) -- (\b);
+\draw[arr, draw=clong] (p.east) -- ++(5.5mm,0) |- (u3.west);
+\end{tikzpicture}
+\caption{Noise model. A calibration yields the parameters of each regime, which map every new frame to its expected noise. $F_r$ is the flatness floor reached by averaging.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Exposure Regime Classification}
+The firmware does not report which exposure it selected for each pixel, and the confidence bits intended for this purpose remain zero. The camera does, however, deliver two amplitude channels. The amplitude $A$ is the demodulated signal itself, whereas the normalized amplitude $\tilde{A}$ is scaled by the exposure time. Their ratio $\rho = A/\tilde{A}$ therefore reveals the exposure that produced the pixel.
+
+In our data the ratio is clearly bimodal, close to 2.5 for the long exposure and close to 0.06 for the short one, and a threshold of 0.5 separates the two modes. The ratio between the modes, about 40, is close to the ratio of the exposure times, 50. The label nevertheless remains an inference, since the firmware offers no independent reference to check it against. For the analysis, each pixel is labeled by its median $\rho$ over the first 60 frames of a session. Fig.~\ref{fig:maps}(a) shows the result at \SI{1350}{\milli\meter}.
+
+\begin{figure}[t]
+\vspace*{6pt}
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_regime_maps.pdf}
+\caption{Validation session at \SI{1350}{\milli\meter}. (a) Exposure regime per pixel. (b) Temporal noise; median \SI{56.9}{\milli\meter} (short) and \SI{6.2}{\milli\meter} (long).}
+\label{fig:maps}
+\end{figure}
+
+\subsection{Noise Model}
+Temporal noise is measured pixel by pixel, as the standard deviation of the depth $z$ over the frames of a session. We use every fifth frame of the characterization sessions ($N=600$) and all 120 frames of the validation sessions. The noise of a session in regime $r\in\{\text{long},\text{short}\}$, denoted $\sigma_r$, is the median over the pixels of that regime inside a central region of interest (ROI) of $80\times100$ pixels. A regime enters the analysis only if it holds at least 20 pixels of the ROI. Pixels are labeled by their median regime, so the few that switch exposure during a session also contribute the shift of their mean between exposures, an effect that the median keeps small while such pixels are a minority. The model is thus calibrated on aggregate noise, and its use for individual pixels and frames is tested separately in Section~\ref{sec:val}.
+
+We describe the noise of each regime by a log-linear law in distance,
+\begin{equation}
+\ln \sigma_r(d) = a_r + b_r\, d,
+\label{eq:model}
+\end{equation}
+with $d$ in meters. The parameters $a_r$ and $b_r$ are fitted by least squares on the characterization sessions alone. The model is then evaluated, without refitting, at the four validation distances. Its error at each of them is $e = \bar{\sigma}_r^{\text{obs}}/\hat{\sigma}_r - 1$, where $\bar{\sigma}_r^{\text{obs}}$ is the mean over the 50 sessions.
+
+\subsection{Limits of Averaging}
+Averaging $N$ frames reduces the noise as $N^{-1/2}$ only if consecutive frames are uncorrelated; correlation slows this reduction, and drift eventually halts it. We check the first condition with the lag-one autocorrelation of each pixel over the 3000 frames of every characterization session. Slow drift is easier to see in the depth averaged over the ROI. Its overlapping Allan deviation \cite{Allan1966} falls as $\tau^{-1/2}$ while the noise is uncorrelated and rises again once drift dominates, so its minimum marks the longest useful averaging time.
+
+The effect of averaging on geometry is assessed on the wall itself. Consecutive blocks of $N$ frames are averaged, and a plane is fitted by total least squares to the pixels of the dominant regime in the ROI. The root mean square (RMS) of the orthogonal residuals then measures how flat the reconstructed wall is. Its value after averaging all 3000 frames, averaged over the characterization distances of each regime, defines the flatness floor $F_r$ (\SI{4.10}{\milli\meter} short, \SI{2.39}{\milli\meter} long). Like $a_r$ and $b_r$, it uses no validation data. $F_r$ is a spatial deviation of the averaged surface from a plane, distinct from the drift of the mean depth.
+
+\subsection{Repeatability and Temperature}
+Because the validation campaign repeats each distance 50 times, it also allows a direct test of repeatability. Let $s_b$ be the standard deviation of the session mean depth across these sessions. If sessions differed only by frame noise, $s_b$ would equal $s_w = \sigma_{\bar z}/\sqrt{N}$, where $\sigma_{\bar z}$ is the standard deviation, within a session, of the depth averaged over the ROI. The ratio $s_b/s_w$ thus measures how far the variation between sessions exceeds frame noise. To trace its origin, the deviation of each session mean from the average at its distance is regressed against the illumination temperature, which the camera reports with every frame.
+
+% ---------------------------------------------------------------------
+\section{Results}
+% ---------------------------------------------------------------------
+\subsection{Noise Model and Validation}\label{sec:val}
+The fraction of short-exposure pixels in the ROI fell from \SI{100}{\percent} up to \SI{1000}{\milli\meter} to zero beyond \SI{1500}{\milli\meter}, so the pooled ROI noise jumps by an order of magnitude between \SI{1200}{} and \SI{1500}{\milli\meter}. Within each regime, $\ln\sigma_r$ is linear in distance (Fig.~\ref{fig:model}, Table~\ref{tab:model}). The noise of the short exposure grows twice as fast with distance as that of the long one, and at \SI{1350}{\milli\meter} it is 11 times larger. All five validation cases, four held-out distances with both regimes at \SI{1350}{\milli\meter}, fall within \SI{\pm 8}{\percent} of the prediction, and the variability of $\sigma_r$ between sessions is below \SI{2}{\percent} except at \SI{1700}{\milli\meter} (Section~\ref{sec:v04}). A power law of the received amplitude gave larger validation errors, up to \SI{-19}{\percent}, so distance was retained as the predictor for a single target. The validation distances were excluded from fitting, but the 50 consecutive sessions at each distance may share slow thermal or environmental variations and are not independent replicates.
+
+\begin{figure}[t]
+\vspace*{6pt}
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_sigma_model.pdf}
+\caption{Temporal noise versus distance per regime. Filled: characterization (fit). Open: validation, mean $\pm$ SD of 50 sessions. Lines: model~\eqref{eq:model}.}
+\label{fig:model}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Model parameters and validation at unseen distances}
+\label{tab:model}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccr@{}}
+\toprule
+Regime & $a_r$ & $b_r$ (\si{\per\meter}) & $R^2$ (log) $\uparrow$ & Sessions \\
+\midrule
+Long  & $0.753 \pm 0.077$ & $0.709 \pm 0.051$ & 0.966 & 9 \\
+Short & $2.002 \pm 0.011$ & $1.510 \pm 0.010$ & 0.9995 & 12 \\
+\midrule
+Regime & $d$ (mm) & $\bar\sigma^{\text{obs}}$ (mm) & $\hat\sigma$ (mm) & $e$ (\%) $\to 0$ \\
+\midrule
+Short & 650  & $21.28 \pm 0.03$ & 19.75 & $+7.7$ \\
+Short & 1000 & $32.68 \pm 0.08$ & 33.51 & $-2.5$ \\
+Short & 1350 & $56.74 \pm 0.77$ & 56.83 & $\mathbf{-0.2}$ \\
+Long  & 1350 & $5.10 \pm 0.10$ & 5.53 & $-7.6$ \\
+Long  & 1700 & $6.62 \pm 0.75$ & 7.08 & $-6.5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the level of individual samples, the deviation of each frame from the temporal mean of its pixel was divided by the noise predicted for that pixel, using the exposure of that frame (Fig.~\ref{fig:errhist}). The \num{1.9e8} raw deviations had heavy tails (excess kurtosis 5.9) because they mix two regimes and four distances. After normalization they collapsed into a nearly Gaussian distribution with a standard deviation of 0.94 and an excess kurtosis of 0.30, with \SI{71.9}{}, \SI{96.4}{} and \SI{99.71}{\percent} of the samples within one, two and three predicted standard deviations.
+
+\begin{figure}[t]
+\vspace*{6pt}
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_error_histogram.pdf}
+\caption{Temporal error in the 200 validation sessions. (a) Raw. (b) Divided by the predicted noise, against a standard normal.}
+\label{fig:errhist}
+\end{figure}
+
+Table~\ref{tab:nll} quantifies the information provided by each model as the mean negative log-likelihood (NLL) of the validation errors, with all models fitted on characterization only. The proposed model gained 0.78 bits per sample over a single global noise level and 1.14 bits over a law in distance that ignores the regimes. Using the exposure of each frame instead of a fixed label per pixel contributed 0.33 bits, mostly at \SI{1350}{\milli\meter}.
+
+\begin{table}[t]
+\centering
+\caption{Cross entropy of the validation errors per noise model, in bits per sample}
+\label{tab:nll}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_nll.tex}
+\end{table}
+
+\subsection{Averaging Limits}
+The lag-1 autocorrelation of single pixels had a median below 0.001, with \SI{90}{\percent} of the pixels within $\pm0.031$, the spread expected for 3000 uncorrelated samples, so the lag-one autocorrelation is negligible under the tested conditions. The depth averaged over the ROI, in contrast, fluctuated 1.5 to 4 times more than expected from independent pixels, so part of the noise is common to the whole image. Its Allan deviation followed the $\tau^{-1/2}$ slope of uncorrelated noise up to several seconds, which extends this observation beyond lag one, and reached a minimum of \SIrange{0.025}{0.040}{\milli\meter} after \SIrange{25}{100}{\second}, beyond which drift dominates. The RMS of the plane fitted to the wall fell as $N^{-1/2}$ and leveled off after 100 to 300 frames, 68 to \SI{91}{\percent} below its single-frame value, at a flatness floor $F_r$ of about \SI{4.1}{\milli\meter} for the short regime and 2.2--\SI{2.5}{\milli\meter} for the long one. Combining both terms, the RMS after averaging $N$ frames is predicted as
+\begin{equation}
+\text{RMS}(N) = \sqrt{\overline{\sigma^2}/N + F_r^2},
+\label{eq:rmsN}
+\end{equation}
+where $\overline{\sigma^2}$ averages over the pixels of the regime and the $N$ frames the variance predicted by \eqref{eq:model} for the exposure of each pixel in each frame, which holds for pixels that switch exposure, and $F_r$ follows the median regime of each pixel. Table~\ref{tab:planeval} compares it with the validation sessions. With a single frame the prediction was within \SI{8}{\percent} in all cases. At \SI{1350}{\milli\meter}, \SI{18}{\percent} of the long-exposure pixels switched to short exposure in at least one frame; a fixed label underestimated the RMS by \SI{45}{\percent}, while the per-frame prediction was within \SI{1}{\percent}. With 120 frames the error grew up to \SI{20}{\percent}, because $F_r$ varies between sessions. The \SI{\pm 8}{\percent} accuracy thus applies to the noise of a single frame, whereas \eqref{eq:rmsN} is accurate to about \SI{20}{\percent} once the floor dominates.
+
+\begin{table}[t]
+\centering
+\caption{Plane RMS (mm) after averaging: measured and predicted by \eqref{eq:rmsN}}
+\label{tab:planeval}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/tab_plane_validation.tex}
+\end{table}
+
+Fig.~\ref{fig:cloud} illustrates, on one validation session at \SI{1350}{\milli\meter}, how the model can choose $N$; it is an example, not a validated stopping rule. For a target RMS of \SI{8}{\milli\meter}, the model asks for 78 frames in the short regime and a single frame in the long one. Averaging 78 frames reduced the RMS of the short-exposure points from \SI{57.7}{} to \SI{8.6}{\milli\meter}, against \SI{59.6}{} and \SI{7.8}{\milli\meter} predicted.
+
+\begin{figure}[t]
+\vspace*{6pt}
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_pointcloud.pdf}
+\caption{Side view of the wall point cloud at \SI{1350}{\milli\meter}, as distance to a reference plane. (a) One frame. (b) Mean of the frames required by the model for a target RMS of \SI{8}{\milli\meter}. Measured and predicted RMS per regime are given in each panel.}
+\label{fig:cloud}
+\end{figure}
+
+\subsection{Repeatability and Temperature}
+The session mean depth varied between sessions 5.6 to 21 times more than frame noise explains (Table~\ref{tab:repeat}), so averaging cannot reduce its uncertainty below about \SIrange{0.25}{0.5}{\milli\meter}. Its correlation with temperature was 0.90 at \SI{650}{\milli\meter} and 0.93 at \SI{1350}{\milli\meter}, and removing the linear trend reduced $s_b$ from \SI{0.39}{} to \SI{0.17}{\milli\meter} and from \SI{0.25}{} to \SI{0.09}{\milli\meter}. The slopes, however, ranged from \SIrange{0.13}{0.48}{\milli\meter\per\celsius} between distances.
+
+\begin{table}[t]
+\centering
+\caption{Dispersion of the mean depth between sessions}
+\label{tab:repeat}
+\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$d$ (mm) & $T$ range (\si{\celsius}) & $s_b$ (mm) & $s_w$ (mm) & $s_b/s_w$ $\to 1$ \\
+\midrule
+650  & 37.6--40.8 & 0.39 & 0.051 & 7.7 \\
+1000 & 37.8--39.5 & 0.37 & 0.063 & 5.8 \\
+1350 & 29.7--36.4 & 0.25 & 0.046 & 5.6 \\
+1700 & 37.5--39.6 & 0.51 & 0.025 & 20.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The controlled warm-up explains these different slopes (Fig.~\ref{fig:t02}). From a cold start the illumination temperature rose from \SI{21.6}{} to \SI{34.8}{\celsius} with a time constant of \SI{19.8}{\minute}. Between the first and last one-minute blocks (22.2 to \SI{34.8}{\celsius}), the mean depth of the short-exposure pixels increased by \SI{4.8}{\milli\meter} and was still changing after \SI{60}{\minute}. A regression of the block means on temperature gave \SI{0.45}{\milli\meter\per\celsius} ($r=0.985$); the depth lagged the temperature during the first minutes. The long-exposure pixels first rose by \SI{0.7}{\milli\meter} and then returned, for a net change of \SI{-0.21}{\milli\meter} (regression slope \SI{-0.06}{\milli\meter\per\celsius}), and stayed within \SI{0.1}{\milli\meter} of their final value after \SI{37}{\minute}. The thermal drift is therefore specific to each regime, and the slope of a pooled ROI depends on its mix of exposures. The noise changed by less than \SI{5}{\percent} during the warm-up, and by less than \SI{2}{\percent} after the first \SI{10}{\minute}, so, under the tested warm-up conditions, model~\eqref{eq:model} needs no thermal term.
+
+\begin{figure}[t]
+\vspace*{6pt}
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig_t02.pdf}
+\caption{Warm-up from a cold start at \SI{1100}{\milli\meter}. (a) Illumination temperature. (b) Mean depth and (c) noise per regime, relative to the last \SI{5}{\minute}.}
+\label{fig:t02}
+\end{figure}
+
+\label{sec:v04}
+At \SI{1700}{\milli\meter} the long-exposure noise alternated between \SI{7.18}{} and \SI{5.51}{\milli\meter} across sessions, and the mean depth shifted with it by about \SI{0.8}{\milli\meter}, which explains the high $s_b/s_w$. The amplitude was unchanged within \SI{0.1}{\percent}, which points to an external contribution such as daylight from the window.
+
+\subsection{Ambient Light and Target Material}
+In the second room, at \SI{1100}{\milli\meter}, the closed, unlit wall had \SI{31}{\percent} of short-exposure pixels with $\sigma_\text{short}=\SI{38.8}{\milli\meter}$ and $\sigma_\text{long}=\SI{3.16}{\milli\meter}$. Daylight with the window and door open raised them by \SI{1.3}{} and \SI{4.8}{\percent}, respectively, without changing the amplitude. The textile target left only \SI{5.4}{\percent} of the pixels in short exposure. The noise of each regime changed by only \SI{-2.0}{} and \SI{+1.3}{\percent}, but the RMS of the noise pooled over the ROI fell from \SI{22.2}{} to \SI{9.6}{\milli\meter}. A pooled figure would thus report a \SI{57}{\percent} lower noise for a target that is not less noisy in either regime.
+
+The distance model transferred to this setup for the short regime, within \SI{-0.5}{\percent} for the wall and \SI{-2.5}{\percent} for the textile, but overestimated the long regime by about \SI{30}{\percent}. At \SI{1100}{\milli\meter} the long exposure lies outside its fitted range (1200--\SI{1800}{\milli\meter}). With the textile at \SI{700}{\milli\meter} all pixels were in short exposure and the noise exceeded the prediction by \SI{22}{\percent}. The law in distance is therefore specific to the target and illumination geometry of the calibration, and we recommend refitting $a_r$, $b_r$ and $F_r$ for any new setup, which only needs a few distances per regime.
+
+% ---------------------------------------------------------------------
+\section{Discussion}
+% ---------------------------------------------------------------------
+The two regimes behave as two different sensors. Log-log fits of the session medians of noise against raw amplitude in the characterization campaign gave slopes of $-0.71$ (long) and $-0.80$ (short), both near $-0.75$ if validation sessions are added, between the limits for shot noise ($-0.5$) and read noise ($-1$) \cite{Bamji2022}. Any noise figure reported for a multi-exposure iToF camera should state which exposure produced the pixels, since a change in reflectance or distance that moves pixels across the switching threshold changes the pooled noise by a factor of two or more, as the textile target showed. A power law of the raw amplitude reaches the same cross entropy as our model (6.01 bits per sample), because the raw amplitude already encodes the regime. The contribution of the separation is thus not a lower cross entropy, but an explanation of why pooled noise depends on the scene, two smooth laws that are easy to interpret and recalibrate, and a better prediction of the session noise.
+
+The model is computationally suited to real-time use. The regime can be classified from a single frame, agreeing with the 60-frame label for 98.8 to \SI{99.99}{\percent} of the valid pixels, and computing the regime and predicted noise for the full image took \SI{3.2}{\milli\second} per frame on a laptop CPU, about \SI{2}{\percent} of the \SI{142}{\milli\second} frame period. Since it needs no history, it could also be applied to moving scenes, although this was not evaluated here. There, $\hat\sigma^2$ would give the axial variance from which the measurement covariance of a Kalman filter or a factor graph is built, after projection along the viewing ray and with spatial correlation modeled separately, and short-exposure samples would be weighted about 100 times less than long-exposure ones.
+
+For static scenes, the floor of frame averaging rises across sessions to $s_b\approx\SI{0.3}{\milli\meter}$, mostly through a thermal drift that is ten times larger for the short exposure than for the long one. Rather than a fixed warm-up time, metrological measurements should wait until the illumination temperature is stable at a constant duty cycle, use the long exposure where possible, and record the temperature with every frame so that the short-exposure drift can be compensated.
+
+\textit{Limitations.} The results were obtained with a single camera unit and a frontal geometry, and the second setup was limited to \SI{1100}{\milli\meter}. The textile target had a near-infrared reflectance close to that of the wall, and only indoor daylight was tested. The regime label was not checked against a single-exposure reference, and the model was validated on static scenes, so motion blur and mixed pixels at depth edges are not covered.
+
+% ---------------------------------------------------------------------
+\section{Conclusion}
+% ---------------------------------------------------------------------
+Separating the internal exposures of a dual-exposure iToF camera, using only its standard output channels, turns an irregular dependence of noise on distance into two smooth laws, one per regime, which predicted the noise at four held-out distances within \SI{\pm 8}{\percent}. The noise of each regime was insensitive to warm-up, indoor daylight and a textile target under the tested conditions, but the law of the long regime had to be recalibrated in a second setup. A thermal drift common to the whole image, much larger for the short exposure, limits averaging to about 25 to \SI{100}{\second}. Since the noise map is computed from a single frame in real time, future work will evaluate it as input to the measurement covariance for depth fusion in moving scenes, together with a per-regime compensation of the thermal drift.
+
+\section*{Acknowledgment}
+The authors acknowledge Universidad Autónoma de Querétaro for its institutional support and the Secretaría de Ciencia, Humanidades, Tecnología e Innovación (SECIHTI) for supporting the doctoral studies through scholarship funding.
+
+% Generated by IEEEtran.bst, version: 1.14 (2015/08/26)
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{#1}
+\csname url@samestyle\endcsname
+\providecommand{\newblock}{\relax}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
+\providecommand{\BIBentryALTinterwordstretchfactor}{4}
+\providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
+\providecommand{\BIBforeignlanguage}[2]{{%
+\expandafter\ifx\csname l@#1\endcsname\relax
+\typeout{** WARNING: IEEEtran.bst: No hyphenation pattern has been}%
+\typeout{** loaded for the language `#1'. Using the pattern for}%
+\typeout{** the default language instead.}%
+\else
+\language=\csname l@#1\endcsname
+\fi
+#2}}
+\providecommand{\BIBdecl}{\relax}
+\BIBdecl
+
+\bibitem{Foix2011}
+S.~Foix, G.~Alenyà, and C.~Torras, ``Lock-in time-of-flight ({ToF}) cameras: A
+  survey,'' \emph{IEEE Sensors J.}, vol.~11, pp. 1917--1926, 2011.
+
+\bibitem{He2019}
+Y.~He and S.~Chen, ``Recent advances in {3D} data acquisition and processing by
+  time-of-flight camera,'' \emph{IEEE Access}, vol.~7, pp. 12\,495--12\,510,
+  2019.
+
+\bibitem{Giancola2018}
+S.~Giancola, M.~Valenti, and R.~Sala, \emph{A Survey on {3D} Cameras:
+  Metrological Comparison of Time-of-Flight, Structured-Light and Active
+  Stereoscopy Technologies}.\hskip 1em plus 0.5em minus 0.4em\relax Springer
+  International Publishing, 2018.
+
+\bibitem{Bamji2022}
+C.~Bamji, J.~Godbaz, M.~Oh, S.~Mehta, A.~Payne, S.~Ortiz, S.~Nagaraja,
+  T.~Perry, and B.~Thompson, ``A review of indirect time-of-flight
+  technologies,'' \emph{IEEE Trans. Electron Devices}, vol.~69, pp. 2779--2793,
+  2022.
+
+\bibitem{Godbaz2012}
+J.~P. Godbaz, M.~J. Cree, and A.~A. Dorrington, ``Understanding and
+  ameliorating non-linear phase and amplitude responses in {AMCW} lidar,''
+  \emph{Remote Sens.}, vol.~4, no.~1, pp. 21--42, 2012.
+
+\bibitem{Hahne2011}
+U.~Hahne and M.~Alexa, ``Exposure fusion for time-of-flight imaging,''
+  \emph{Comput. Graph. Forum}, vol.~30, no.~7, pp. 1887--1894, 2011.
+
+\bibitem{ifmO3D303}
+\BIBentryALTinterwordspacing
+{ifm electronic gmbh}, ``{O3D303 ToF} camera datasheet
+  ({O3DIRDKG/E1/GM/S/60}),'' 2025, datasheet revision O3D303-03, dated
+  16.04.2025. [Online]. Available:
+  \url{https://media.ifm.com/dam/a025f781-53bb-453c-94c3-93b359db3a79/Original/O3D303-03_EN-GB.pdf}
+\BIBentrySTDinterwordspacing
+
+\bibitem{IlladeQuinteiro2015}
+J.~Illade-Quinteiro, V.~M. Brea, P.~L{\'o}pez, D.~Cabello, and
+  G.~Dom{\'e}nech-Asensi, ``Distance measurement error in time-of-flight
+  sensors due to shot noise,'' \emph{Sensors}, vol.~15, no.~3, pp. 4624--4642,
+  2015.
+
+\bibitem{Belhedi2015}
+A.~Belhedi, A.~Bartoli, S.~Bourgeois, V.~Gay-Bellile, K.~Hamrouni, and P.~Sayd,
+  ``Noise modelling in time-of-flight sensors with application to depth noise
+  removal and uncertainty estimation in three-dimensional measurement,''
+  \emph{IET Comput. Vis.}, vol.~9, no.~6, pp. 967--977, 2015.
+
+\bibitem{Chiabrando2009}
+F.~Chiabrando, R.~Chiabrando, D.~Piatti, and F.~Rinaudo, ``Sensors for {3D}
+  imaging: Metric evaluation and calibration of a {CCD/CMOS} time-of-flight
+  camera,'' \emph{Sensors}, vol.~9, pp. 10\,080--10\,096, 2009.
+
+\bibitem{Frangez2022}
+V.~Frangez, D.~Salido-Monzu, and A.~Wieser, ``Assessment and improvement of
+  distance measurement accuracy for time-of-flight cameras,'' \emph{IEEE Trans.
+  Instrum. Meas.}, vol.~71, pp. 1--11, 2022.
+
+\bibitem{LopezParedes2023}
+A.~L. Paredes, Q.~Song, and M.~H. Conde, ``Performance evaluation of
+  state-of-the-art high-resolution time-of-flight cameras,'' \emph{IEEE Sensors
+  J.}, vol.~23, pp. 13\,711--13\,727, 2023.
+
+\bibitem{Allan1966}
+D.~Allan, ``Statistics of atomic frequency standards,'' \emph{Proc. IEEE},
+  vol.~54, pp. 221--230, 1966.
+
+\end{thebibliography}
+
+\end{document}
